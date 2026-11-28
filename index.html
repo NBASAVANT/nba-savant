@@ -1680,6 +1680,12 @@ html:has(#vStory:not([hidden])),html:has(#vStory:not([hidden])) body{background:
   .rc.big .rc-a{font-size:22px;padding:4px 12px;box-shadow:0 0 0 3px #fff}
   .rc.big .rc-n{font-size:40px;padding:2px 12px;border-radius:12px}
 }
+
+/* logo option 4: faint repeated team logos */
+.tl-pat{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.tl-pat img{position:absolute;width:60px;height:60px;object-fit:contain;filter:brightness(0) invert(1);opacity:.12}
+.tl-k,.tl-h,.tl-c{z-index:2}.tl-ph{z-index:1}
+@media (max-width:700px){.tl-pat img{width:48px;height:48px}}
 </style>
 </head>
 <body>
@@ -4914,12 +4920,16 @@ function stNumbers(kind,id,w,nb){
   return '<section class="sx"><h2 class="sx-t">The numbers behind it</h2><p class="sx-c">Where '+esc(whoOf(kind,id))+' ranks in the NBA for each stat, '+esc(befLab(nb).toLowerCase())+' vs '+esc(recLab().toLowerCase())+'. Longer bar = bigger jump. #1 = best, among '+rows[0].r.rk.n+(kind==='t'?' teams':' players averaging 20+ minutes')+'.</p>'
     +'<div class="nb-h"><span class="nb-s">Stat</span><span class="nb-o">Before</span><span class="nb-tl">Moved</span><span class="nb-a">Now</span></div>'+body+'</section>';
 }
+var TLPAT={};
+function tlPat(t){if(TLPAT[t])return TLPAT[t];var u=logoT(t),h='';if(!u)return '';
+  for(var r=0;r<6;r++)for(var c=0;c<7;c++)h+='<img src="'+u+'" alt="" loading="lazy" style="left:'+(c*96+(r%2?48:0)-30)+'px;top:'+(r*84-24)+'px">';
+  return TLPAT[t]='<span class="tl-pat" aria-hidden="true">'+h+'</span>';}
 function homeTiles(pS,tS){
   if(!pS.length&&!tS.length)return '';
   var top=pS.length?{o:pS[0],k:'p'}:{o:tS[0],k:'t'},rest=[],i=pS.length?1:0,j=pS.length?0:1;
   while(rest.length<12&&(i<pS.length||j<tS.length)){if(i<pS.length)rest.push({o:pS[i++],k:'p'});else if(j<tS.length)rest.push({o:tS[j++],k:'t'});if(rest.length%3===2&&j<tS.length)rest.push({o:tS[j++],k:'t'});}
   var tile=function(x){var o=x.o,t=x.k==='p'?o.p.Team:o.t,tc=tcol(t),kr=keyRow(o.w.ksx),f=(o.s.up?'up':'down')+' '+(x.k==='t'?'team':'player');
-    var ph=x.k==='p'?'<span class="tl-ph">'+img(headLg(o.p.nba_id),'hs')+'</span>':'<span class="tl-ph tm"><span class="tl-lg">'+img(logoT(t),'')+'</span></span>';
+    var ph=tlPat(t)+(x.k==='p'?'<span class="tl-ph">'+img(headLg(o.p.nba_id),'hs')+'</span>':'');
     return '<a class="tl" data-f="'+f+'" href="'+stHref(o)+'" style="--tlc:'+tc.c+'">'+ph+'<span class="tl-k">'+esc(x.k==='p'?nick(t):teamOf(t).n)+'</span><span class="tl-h">'+esc(o.w.h)+'</span>'
       +(kr&&kr.rk?'<span class="tl-c"><span class="tl-cl">'+esc(rkCap(kr.k))+'</span>'+rkChip(kr.rk.b,kr.rk.a)+'</span>':'')+'</a>';};
   var tk=top.k==='p'?nick(top.o.p.Team):teamOf(top.o.t).n;
