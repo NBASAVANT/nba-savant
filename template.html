@@ -1788,6 +1788,13 @@ html:has(#vStory:not([hidden])),html:has(#vStory:not([hidden])) body{background:
 .rl-pr .rp-n{font-size:15px}
 
 .rl-pr .rp-n.sm{font-size:13px}
+
+/* menu dropdowns sit above page content */
+.hdr{z-index:200}
+.tm-pan,.more-pan{z-index:210}
+@media (min-width:901px){.nav-more:hover .more-pan{display:block}.nav-more .more-pan{margin-top:0;top:calc(100% + 6px)}.nav-more::after{content:'';position:absolute;left:0;right:0;top:100%;height:8px}}
+
+@media (min-width:901px){.nav-tm:focus-within:not(:hover):not(.open) .tm-pan{display:none}}
 </style>
 </head>
 <body>
@@ -4463,8 +4470,8 @@ function buildTeamMenu(){
   $('tmPan').innerHTML='<div class="tm-in">'+col('East',CONF.E)+col('West',CONF.W)+'</div>';
   var tm=$('navTm'),b=tm.querySelector('.nav-tmb');
   b.addEventListener('click',function(){var o=tm.classList.toggle('open');tm.classList.remove('shut');b.setAttribute('aria-expanded',o?'true':'false');});
-  $('tmPan').addEventListener('click',function(e){if(e.target.closest('.tm-i')){tm.classList.remove('open');tm.classList.add('shut');}});
-  tm.addEventListener('mouseleave',function(){tm.classList.remove('shut');});
+  $('tmPan').addEventListener('click',function(e){if(e.target.closest('.tm-i')){tm.classList.remove('open');tm.classList.add('shut');if(document.activeElement)document.activeElement.blur();}});
+  tm.addEventListener('mouseleave',function(){tm.classList.remove('shut');if(window.innerWidth>900){tm.classList.remove('open');b.setAttribute('aria-expanded','false');if(tm.contains(document.activeElement))document.activeElement.blur();}});
   document.addEventListener('click',function(e){if(!e.target.closest('#navTm'))tm.classList.remove('open');});
 }
 function findTeams(term){
@@ -5127,6 +5134,7 @@ function hdrTheme(t){
   r.setProperty('--hpt',lum(acc)>.45?bar:'#ffffff');      /* text on the pill */
 }
 (function(){var mo=$('navMore');if(!mo)return;var b=mo.querySelector('.nav-mb');
+  mo.addEventListener('mouseleave',function(){if(window.innerWidth>900){mo.classList.remove('open');b.setAttribute('aria-expanded','false');}});
   b.addEventListener('click',function(e){e.stopPropagation();var o=mo.classList.toggle('open');b.setAttribute('aria-expanded',o?'true':'false');});
   document.addEventListener('click',function(e){if(!e.target.closest('#navMore'))mo.classList.remove('open');});})();
 
