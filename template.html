@@ -4985,7 +4985,7 @@ function homeTiles(pS,tS){
   var tk=top.k==='p'?nick(top.o.p.Team):teamOf(top.o.t).n;
   return '<div class="hx-wrap"><div class="hx hx3"><aside class="hx-l">'+railPR()+'</aside><div class="hx-c">'+stBanner(top.k,top.k==='p'?top.o.p.nba_id:top.o.t,top.o.w,'Top story · '+tk,stHref(top.o))
     +'<div class="hx-bar"><h2>More trends</h2><button type="button" class="hx-f on" data-hxf="">All</button><button type="button" class="hx-f up" data-hxf="up">▲ Heating up</button><button type="button" class="hx-f dn" data-hxf="down">▼ Cooling off</button><button type="button" class="hx-f" data-hxf="team">Teams</button><a class="link hx-all" href="#/trends">All trends →</a></div>'
-    +'<div class="hx-g">'+rest.map(tile).join('')+'</div></div><aside class="hx-r">'+railSlip()+railMovers(pS)+'</aside></div></div>';
+    +'<div class="hx-g">'+rest.map(tile).join('')+'</div></div><aside class="hx-r">'+railSlip()+railMovers()+'</aside></div></div>';
 }
 document.addEventListener('click',function(e){var b=e.target.closest('[data-hxf]');if(!b)return;var f=b.dataset.hxf,wrap=b.closest('.hx');
   [].forEach.call(wrap.querySelectorAll('.hx-f'),function(x){x.classList.toggle('on',x===b);});
@@ -5008,14 +5008,16 @@ function railSlip(){
     :'<div class="sl-e">'+(sl.games.length?'No pick cleared our bar today. On nights without a real edge, the model sits out.':'No games on the schedule yet. Picks show up on game days.')+'</div>';
   return '<section class="rl rl-sl"><h3 class="rl-t">Today’s bet slip</h3><p class="rl-s">'+(sl.md?esc(sl.md)+' · ':'')+'the model’s strongest picks</p>'+body+'<a class="link rl-a" href="#/betting">All picks →</a><p class="sl-fine">For entertainment, not betting advice. 21+.</p></section>';
 }
-function railMovers(pS){
-  var L=[];(pS||[]).forEach(function(o){var kr=keyRow(o.w.ksx);if(kr&&kr.rk&&kr.rk.b!==kr.rk.a)L.push({o:o,kr:kr,m:kr.rk.b-kr.rk.a});});
-  var up=L.filter(function(x){return x.m>0;}).sort(function(a,b){return b.m-a.m;}).slice(0,5),dn=L.filter(function(x){return x.m<0;}).sort(function(a,b){return a.m-b.m;}).slice(0,5);
-  if(!up.length&&!dn.length)return '';
-  var row=function(x){var p=x.o.p;return '<a class="mv-r" href="'+stHref(x.o)+'"><span class="av s40" style="--ac:'+tcol(p.Team).c+'">'+img(headSm(p.nba_id),'hs')+'</span><span class="mv-w"><b>'+esc(lastName(p.Player))+' <i>· '+esc(RKL[x.kr.k]||'')+'</i></b>'+rkChip(x.kr.rk.b,x.kr.rk.a).replace('class="rc"','class="rc lt"')+'</span></a>';};
+function railMovers(){
+  var J=[];try{J=siJumps();}catch(e){J=[];}
+  if(!J.length)return '';
+  var up=J.slice().sort(function(a,b){return b.jump-a.jump;}).slice(0,3),dn=J.slice().sort(function(a,b){return a.jump-b.jump;}).slice(0,3),w=J[0].w;
+  var row=function(r){var p=r.p,u=r.jump>=0,col=u?'#1f8a4c':'#c2341f';
+    return '<a class="mv-r" href="#p'+p.nba_id+'"><span class="av s40" style="--ac:'+tcol(p.Team).c+'">'+img(headSm(p.nba_id),'hs')+'</span><span class="mv-w"><b>'+esc(lastName(p.Player))+' <i>· '+esc(p.Team)+'</i></b>'
+      +'<span class="rc lt"><span class="rc-o">'+ordn(Math.round(r.from))+'</span><span class="rc-a" style="background:'+col+'">'+(u?'▲ ':'▼ ')+Math.abs(Math.round(r.jump))+'</span><span class="rc-n">'+ordn(Math.round(r.to))+'</span></span></span></a>';};
   return '<section class="rl rl-mv"><div class="mv-tabs"><button type="button" class="mv-tb up on" data-mvt="up">▲ Heating up</button><button type="button" class="mv-tb dn" data-mvt="dn">▼ Cooling off</button></div>'
-    +'<div class="mv-p" data-mvp="up">'+(up.map(row).join('')||'<div class="sl-e">No big risers right now.</div>')+'</div><div class="mv-p" data-mvp="dn" hidden>'+(dn.map(row).join('')||'<div class="sl-e">No big fallers right now.</div>')+'</div>'
-    +'<p class="rl-s mv-f">Rank change in their key stat, '+esc(recLab().toLowerCase())+'</p></section>';
+    +'<div class="mv-p" data-mvp="up">'+up.map(row).join('')+'</div><div class="mv-p" data-mvp="dn" hidden>'+dn.map(row).join('')+'</div>'
+    +'<p class="rl-s mv-f">Season percentile in Joe’s Certified Good Players rating: before → now, after the last '+w+' games. <a class="link" href="#/rankings/risers">All risers and fallers →</a></p></section>';
 }
 document.addEventListener('click',function(e){var b=e.target.closest('[data-mvt]');if(!b)return;var box=b.closest('.rl-mv'),k=b.dataset.mvt;
   [].forEach.call(box.querySelectorAll('.mv-tb'),function(x){x.classList.toggle('on',x===b);});
