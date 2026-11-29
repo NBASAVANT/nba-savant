@@ -1741,6 +1741,21 @@ html:has(#vStory:not([hidden])),html:has(#vStory:not([hidden])) body{background:
 @media (max-width:1000px){.hx.hx3{grid-template-columns:minmax(0,1fr)}}
 
 @media (max-width:1499px) and (min-width:1001px){.hx.hx3{grid-template-rows:auto 1fr}.hx-l,.hx-r{align-self:start}}
+
+/* home movers: mini riser cards */
+.mc{display:block;padding:14px 0 10px;border-bottom:1px solid var(--rule);color:var(--navy);text-decoration:none}
+.mc:last-child{border-bottom:0}
+.mc:hover .mc-w b{text-decoration:underline}
+.mc-h{display:flex;align-items:center;gap:10px}
+.mc-w{flex:1;min-width:0;display:flex;flex-direction:column}.mc-w b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mc-w i{font-style:normal;font-size:12px;color:var(--t3)}
+.mc-j{display:flex;flex-direction:column;align-items:flex-end}.mc-j b{font-family:var(--numf);font-weight:800;font-size:32px;line-height:1}.mc-j i{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--t3)}
+.mc-s{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 4px}
+.mc-s>div{background:#f4f5f9;border-radius:10px;padding:6px 4px;text-align:center}
+.mc-s>div.mid{background:#fff;outline:1.5px solid var(--rule2)}
+.mc-s i{display:block;font-style:normal;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--t3)}
+.mc-s b{font-family:var(--numf);font-weight:800;font-size:22px;line-height:1.1}
+.mc-sp svg{display:block;width:100%;height:auto}
+.rl-mv .mv-p{padding:0 16px}
 </style>
 </head>
 <body>
@@ -5012,12 +5027,13 @@ function railMovers(){
   var J=[];try{J=siJumps();}catch(e){J=[];}
   if(!J.length)return '';
   var up=J.slice().sort(function(a,b){return b.jump-a.jump;}).slice(0,3),dn=J.slice().sort(function(a,b){return a.jump-b.jump;}).slice(0,3),w=J[0].w;
-  var row=function(r){var p=r.p,u=r.jump>=0,col=u?'#1f8a4c':'#c2341f';
-    return '<a class="mv-r" href="#p'+p.nba_id+'"><span class="av s40" style="--ac:'+tcol(p.Team).c+'">'+img(headSm(p.nba_id),'hs')+'</span><span class="mv-w"><b>'+esc(lastName(p.Player))+' <i>· '+esc(p.Team)+'</i></b>'
-      +'<span class="rc lt"><span class="rc-o">'+ordn(Math.round(r.from))+'</span><span class="rc-a" style="background:'+col+'">'+(u?'▲ ':'▼ ')+Math.abs(Math.round(r.jump))+'</span><span class="rc-n">'+ordn(Math.round(r.to))+'</span></span></span></a>';};
+  var row=function(r){var p=r.p,u=r.jump>=0,col=u?'var(--rise)':'var(--fall)';
+    return '<a class="mc" href="#p'+p.nba_id+'"><div class="mc-h"><span class="av s40" style="--ac:'+tcol(p.Team).c+'">'+img(headSm(p.nba_id),'hs')+'</span><span class="mc-w"><b>'+esc(lastName(p.Player))+'</b><i>'+esc(p.Team)+(PGN[r.rec.pos]?' · '+esc(PGN[r.rec.pos].slice(0,-1)):'')+'</i></span><span class="mc-j" style="color:'+col+'"><b>'+(u?'+':'−')+Math.abs(Math.round(r.jump))+'</b><i>pct pts</i></span></div>'
+      +'<div class="mc-s"><div><i>Before</i><b>'+ordn(Math.round(r.from))+'</b></div><div class="mid"><i>Last '+r.w+'</i><b style="color:'+col+'">'+ordn(Math.round(r.recP))+'</b></div><div><i>Now</i><b>'+ordn(Math.round(r.to))+'</b></div></div>'
+      +'<div class="mc-sp">'+siSpark(r.tl,r.lastPre,300,72)+'</div></a>';};
   return '<section class="rl rl-mv"><div class="mv-tabs"><button type="button" class="mv-tb up on" data-mvt="up">▲ Heating up</button><button type="button" class="mv-tb dn" data-mvt="dn">▼ Cooling off</button></div>'
     +'<div class="mv-p" data-mvp="up">'+up.map(row).join('')+'</div><div class="mv-p" data-mvp="dn" hidden>'+dn.map(row).join('')+'</div>'
-    +'<p class="rl-s mv-f">Season percentile in Joe’s Certified Good Players rating: before → now, after the last '+w+' games. <a class="link" href="#/rankings/risers">All risers and fallers →</a></p></section>';
+    +'<p class="rl-s mv-f">Season percentile in Joe’s Certified Good Players rating after every game. Shaded = last '+w+' games. <a class="link" href="#/rankings/risers">All risers and fallers →</a></p></section>';
 }
 document.addEventListener('click',function(e){var b=e.target.closest('[data-mvt]');if(!b)return;var box=b.closest('.rl-mv'),k=b.dataset.mvt;
   [].forEach.call(box.querySelectorAll('.mv-tb'),function(x){x.classList.toggle('on',x===b);});
