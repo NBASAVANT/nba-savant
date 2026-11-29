@@ -1756,6 +1756,38 @@ html:has(#vStory:not([hidden])),html:has(#vStory:not([hidden])) body{background:
 .mc-s b{font-family:var(--numf);font-weight:800;font-size:22px;line-height:1.1}
 .mc-sp svg{display:block;width:100%;height:auto}
 .rl-mv .mv-p{padding:0 16px}
+
+/* power rankings rail: tags + olympic podium */
+.pr-tags{display:flex;gap:8px;margin:8px 0 4px;flex-wrap:wrap}
+.pr-tags span{background:#f1f3f8;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;color:var(--t2)}
+.pd-row{display:flex;align-items:flex-end;gap:8px;margin:18px 0 10px}
+.pd{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--pc);color:#fff;border-radius:16px 16px 10px 10px;padding:12px 6px 12px;text-decoration:none;box-sizing:border-box}
+.pd1{min-height:200px;justify-content:flex-end;box-shadow:0 8px 20px rgba(11,21,48,.18)}
+.pd2{min-height:174px;justify-content:flex-end}
+.pd3{min-height:156px;justify-content:flex-end}
+.pd-k{font-family:var(--numf);font-weight:800;font-size:28px;line-height:1}
+.pd1 .pd-k{font-size:44px}
+.pd-lg{width:44px;height:44px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;margin:4px 0}
+.pd1 .pd-lg{width:58px;height:58px}
+.pd-lg img{width:76%;height:76%;object-fit:contain}
+.pd-n{font-size:13px;font-weight:800;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pd1 .pd-n{font-size:15px}
+.pd-v{font-family:var(--numf);font-weight:800;font-size:20px;line-height:1}
+.pd1 .pd-v{font-size:24px}
+.pp{font-family:var(--numf);font-weight:800;font-size:15px;color:#fff;border-radius:999px;padding:1px 9px;flex:none;min-width:22px;text-align:center}
+.pp.z{background:#e3e6ee;color:var(--t3)}
+.pp.lt{background:#fff}
+.pp.lt.z{background:rgba(255,255,255,.75)}
+.rl-pr .rp-r{gap:10px}
+.rl-pr .rp-k{width:30px;font-size:28px}
+.rl-pr .rp-lg{width:34px;height:34px}
+.rl-pr .rp-n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.pd-n.sm{font-size:11px!important;letter-spacing:-.01em}
+.rl-pr .rp-k{width:38px}
+.rl-pr .rp-n{font-size:15px}
+
+.rl-pr .rp-n.sm{font-size:13px}
 </style>
 </head>
 <body>
@@ -5009,13 +5041,17 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-hxf]
 
 /* ================= home rails (option 4C) ================= */
 function railPR(){
-  var G=teamGames(),A=allTeamAgg(),ts=Object.keys(A).filter(function(t){return A[t];});if(!ts.length)return '';
+  var G=teamGames(),A=allTeamAgg(),ts=Object.keys(A).filter(function(t){return A[t];});if(ts.length<10)return '';
   var now=ts.slice().sort(function(a,b){return A[b].net-A[a].net;}),pn={};
   ts.forEach(function(t){var g=G[t]||[];pn[t]=g.length>8?tAgg(g.slice(0,-5)).net:A[t].net;});
   var prev=ts.slice().sort(function(a,b){return pn[b]-pn[a];});
-  var rows=now.slice(0,10).map(function(t,i){var a=A[t],mv=prev.indexOf(t)-i,mc=mv>0?'var(--rise)':mv<0?'var(--fall)':'var(--t4)';
-    return '<a class="rp-r" href="#t/'+t+'"><span class="rp-k">'+(i+1)+'</span><span class="rp-lg">'+img(logoT(t),'')+'</span><span class="rp-n">'+esc(nick(t))+'<i>'+a.w+'-'+a.l+'</i></span><span class="rp-m" style="color:'+mc+'">'+(mv>0?'▲'+mv:mv<0?'▼'+(-mv):'–')+'</span><span class="rp-v" style="color:'+(a.net>=0?'var(--rise)':'var(--fall)')+'">'+(a.net>0?'+':a.net<0?'−':'')+f1(Math.abs(a.net))+'</span></a>';}).join('');
-  return '<section class="rl rl-pr"><h3 class="rl-t">Power rankings</h3><p class="rl-s">Net rating this season · arrows = move over the last 5 games</p>'+rows+'<a class="link rl-a" href="#/rankings/teams">All 30 teams →</a></section>';
+  var mvOf=function(t,i){return prev.indexOf(t)-i;},nv=function(v){return (v>0?'+':v<0?'−':'')+f1(Math.abs(v));};
+  var pill=function(m,lt){return m?'<span class="pp'+(lt?' lt':'')+'" style="'+(lt?'color:':'background:')+(m>0?'var(--rise)':'var(--fall)')+'">'+(m>0?'▲':'▼')+Math.abs(m)+'</span>':'<span class="pp'+(lt?' lt':'')+' z">–</span>';};
+  var pod=[1,0,2].map(function(i){var t=now[i],tc=tcol(t);
+    return '<a class="pd pd'+(i+1)+'" href="#t/'+t+'" style="--pc:'+tc.c+'"><span class="pd-k">'+(i+1)+'</span><span class="pd-lg">'+img(logoT(t),'')+'</span><b class="pd-n'+(nick(t).length>9?' sm':'')+'">'+esc(nick(t))+'</b><span class="pd-v">'+nv(A[t].net)+'</span>'+pill(mvOf(t,i),1)+'</a>';}).join('');
+  var rows=now.slice(3,10).map(function(t,j){var i=j+3,a=A[t];
+    return '<a class="rp-r" href="#t/'+t+'"><span class="rp-k">'+(i+1)+'</span><span class="rp-lg">'+img(logoT(t),'')+'</span><span class="rp-n'+(nick(t).length>9?' sm':'')+'">'+esc(nick(t))+'<i>'+a.w+'-'+a.l+'</i></span>'+pill(mvOf(t,i))+'<span class="rp-v" style="color:'+(a.net>=0?'var(--rise)':'var(--fall)')+'">'+nv(a.net)+'</span></a>';}).join('');
+  return '<section class="rl rl-pr"><h3 class="rl-t">Power Rankings</h3><div class="pr-tags"><span>Net rating</span><span>▲▼ last 5 games</span></div><div class="pd-row">'+pod+'</div>'+rows+'<a class="link rl-a" href="#/rankings/teams">All 30 teams →</a></section>';
 }
 function railSlip(){
   var sl,P=[];try{sl=betSlate();if(sl.games.length)P=learnRun().picks.slice(0,3);}catch(e){sl={md:null,games:[]};}
