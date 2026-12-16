@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d3326">
+<title>Putt counter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0d3326;--felt:#17573f;--panel:#0a281e;--ink:#f3f7f2;--dim:#a9c4b6;--flag:#ffd23f;--miss:#ff6b5e;--line:rgba(255,255,255,.16)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;padding:max(12px,env(safe-area-inset-top,0px)) max(4vw,16px,env(safe-area-inset-right,0px)) max(28px,env(safe-area-inset-bottom,0px)) max(4vw,16px,env(safe-area-inset-left,0px));overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.wrap{max-width:1240px;margin:0 auto}
+header{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;padding-block:4px 12px}
+h1{font:800 34px/1.05 "Barlow Condensed",Impact,sans-serif;margin:0}
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:600;font-size:15px}
+.chip i{width:10px;height:10px;border-radius:50%;background:var(--dim)}
+.chip.live i{background:#5be08a;box-shadow:0 0 0 4px rgba(91,224,138,.2)}
+.chip.track i{background:var(--flag);box-shadow:0 0 0 4px rgba(255,210,63,.25)}
+.main{display:grid;gap:14px}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tile{background:var(--panel);border-radius:16px;padding:8px 10px 12px;text-align:center}
+.tile b{display:block;font:800 clamp(52px,13vw,168px)/.95 "Barlow Condensed",Impact,sans-serif;font-variant-numeric:tabular-nums}
+.tile span{color:var(--dim);font-size:16px;font-weight:600}
+.missed b{color:var(--miss)}.pct b{color:var(--flag);font-size:clamp(40px,10vw,140px);line-height:1.2}
+.meta{display:flex;gap:8px 18px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:10px;color:var(--dim);font-weight:600}
+.meta strong{color:var(--ink);font-variant-numeric:tabular-nums}
+.dots{display:flex;gap:6px;flex-wrap:wrap}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--ink)}
+.dot.x{background:transparent;border:2px solid var(--miss)}
+.dist{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 14px;align-items:center;margin-top:12px}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{border:0;background:transparent;min-height:40px;padding:0 14px;border-radius:9px;color:var(--dim)}
+.seg button[aria-pressed=true]{background:var(--flag);color:#221d05}
+.rates{display:flex;gap:6px 16px;flex-wrap:wrap;color:var(--dim);font-weight:600;font-size:15px}
+.rates b{color:var(--ink);font-variant-numeric:tabular-nums}
+.rate{display:grid;gap:3px;min-width:84px}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--flag)}
+.stagebox{display:flex;justify-content:center}
+.stage{position:relative;background:#06150f;border-radius:16px;overflow:hidden;width:100%;aspect-ratio:16/9}
+video,canvas.ov{position:absolute;inset:0;width:100%;height:100%;display:block}
+video{object-fit:fill}
+canvas.ov{touch-action:none}
+.flash{position:absolute;inset:0;display:grid;place-content:center;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
+.flash.on{opacity:1}
+.flash b{font:800 clamp(56px,13vw,150px)/1 "Barlow Condensed",Impact,sans-serif;text-shadow:0 4px 24px rgba(0,0,0,.6)}
+.flash span{font-size:clamp(18px,3vw,28px);font-weight:600;text-shadow:0 2px 10px rgba(0,0,0,.8)}
+.flash.make{background:rgba(23,120,70,.4)}.flash.make b{color:#fff}
+.flash.miss{background:rgba(120,20,20,.32)}.flash.miss b{color:var(--miss)}
+.empty{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:20px;color:var(--dim);background:radial-gradient(ellipse at 50% 30%,#1f6b4d 0 18%,#145039 18.5% 62%,#0c3527 100%)}
+.empty .cup{width:64px;height:64px;border-radius:50%;background:#071a12;box-shadow:inset 0 8px 0 rgba(255,255,255,.08),0 0 0 6px rgba(255,255,255,.07)}
+.empty p{margin:0;max-width:34ch}
+button{font:600 16px Barlow,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--felt);color:var(--ink);cursor:pointer}
+button.primary{background:var(--flag);color:#221d05;border-color:transparent}
+button.made{background:#f3f7f2;color:#0d3326;border-color:transparent}
+button.miss{background:transparent;color:var(--miss);border-color:var(--miss)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--flag);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row .sp{flex:1}
+.sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px 20px;margin-top:14px}
+label{display:grid;gap:2px;color:var(--dim);font-size:15px;font-weight:600}
+.check{display:flex;align-items:center;gap:8px;min-height:44px}
+.check input{width:20px;height:20px;accent-color:var(--flag)}
+input[type=range]{width:100%;accent-color:var(--flag);height:32px}
+select{font:16px Barlow,system-ui,sans-serif;min-height:44px;border-radius:10px;background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:0 10px;max-width:100%}
+details{margin-top:18px;background:var(--panel);border-radius:14px;padding:4px 16px 14px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+ol{margin:6px 0 0;padding-left:22px;color:var(--dim);max-width:72ch}
+ol li{margin-bottom:6px}
+/* phone propped sideways: scoreboard beside the camera */
+@media (orientation:landscape) and (max-height:600px){
+  .main{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);align-items:start}
+  .tile b{font-size:clamp(48px,11vh,96px)}
+  .stage{max-height:calc(100vh - 120px)}
+  h1{font-size:26px}
+  .dist{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:520px){.tile span{font-size:14px}h1{font-size:28px}.dist{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.flash{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Putt counter</h1>
+    <div class="chip" id="chip"><i></i><span id="status">Camera off</span></div>
+  </header>
+
+  <div class="main">
+    <section>
+      <div class="board" aria-live="polite">
+        <div class="tile"><b id="nMade">0</b><span>Made</span></div>
+        <div class="tile missed"><b id="nMiss">0</b><span>Missed</span></div>
+        <div class="tile pct"><b id="nPct">0%</b><span>Make rate</span></div>
+      </div>
+      <div class="meta">
+        <div><strong id="nTotal">0</strong> putts · streak <strong id="nStreak">0</strong> · best <strong id="nBest">0</strong></div>
+        <div class="dots" id="dots" aria-label="Last 20 putts"></div>
+      </div>
+      <div class="dist">
+        <div class="seg" id="seg" role="group" aria-label="Putt distance">
+          <button data-d="3">3 ft</button><button data-d="6">6 ft</button><button data-d="10">10 ft</button>
+        </div>
+        <div class="rates" id="rates"></div>
+      </div>
+    </section>
+
+    <div class="stagebox">
+      <div class="stage" id="stage">
+        <video id="v" playsinline muted autoplay></video>
+        <canvas class="ov" id="ov"></canvas>
+        <div class="flash" id="flash"><b id="flashBig"></b><span id="flashSub"></span></div>
+        <div class="empty" id="empty">
+          <div class="cup"></div>
+          <p>Prop your phone behind where you putt from, aimed down the line at the cup.</p>
+          <button class="primary" id="startCam">Start camera</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row" style="margin-top:12px">
+    <button class="primary" id="go" disabled>Start counting</button>
+    <button id="moveHole" disabled>Move ring</button>
+    <button id="pause" disabled>Pause</button>
+    <span class="sp"></span>
+    <button class="made" id="addMade">+ Made</button>
+    <button class="miss" id="addMiss">+ Missed</button>
+    <button id="undo">Undo</button>
+    <button id="reset">Reset</button>
+  </div>
+
+  <div class="sliders">
+    <label>Hole size<input type="range" id="sR" min="0.008" max="0.12" step="0.001"></label>
+    <label>Watch area around hole<input type="range" id="sW" min="2" max="8" step="0.1"></label>
+    <label>Motion sensitivity<input type="range" id="sS" min="8" max="60" step="1"></label>
+    <label>Camera<select id="cam"><option value="">Back camera</option></select></label>
+    <label class="check"><input type="checkbox" id="dbg"> Show detected motion</label>
+  </div>
+
+  <details>
+    <summary>How to set it up</summary>
+    <ol>
+      <li>Prop the phone a few feet behind where you putt from, a little raised if you can, aimed down the line so the cup and the wooden backstop are in view. Sideways works best.</li>
+      <li>Press <b>Start camera</b>, then tap or drag on the video to put the yellow ring on the cup. Use <b>Hole size</b> to match the ring to the cup. Zoom out the page if you need room.</li>
+      <li>The dashed circle is the watch area. It only follows a ball that rolls into it from your side, so the ball coming back down the return chute is ignored.</li>
+      <li>Pick your distance, press <b>Start counting</b> and putt. A ball that drops into the ring is a make. One that runs past into the backstop, lips out or stops short is a miss.</li>
+      <li>If it gets one wrong, press <b>Undo</b> and tap <b>+ Made</b> or <b>+ Missed</b>.</li>
+      <li>Steady lighting helps. If it reacts to shadows or flicker, lower the sensitivity. If it misses fast putts, raise it. <b>Show detected motion</b> paints what it sees in red.</li>
+    </ol>
+  </details>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const video = $('v'), ov = $('ov'), octx = ov.getContext('2d');
+const small = document.createElement('canvas');
+const sctx = small.getContext('2d', {willReadFrequently: true});
+
+let stream = null, running = false, mode = 'off'; // off | setup | watch | paused
+let hole = {x: .5, y: .35};
+const settings = {r: .03, watch: 4, sens: 22, debug: false, dist: 6};
+let hist = []; // {m:1|0, d:feet}
+
+// geometry of the crop around the hole that gets analysed
+let G = {S: 0, k: 1, ox: 0, oy: 0, vw: 16, vh: 9, mask: null, maskCount: 0, rg: 1, cg: 0};
+let frames = [], fIdx = 0;
+let track = null, lastMotion = 0, cooldownUntil = 0, lastTrail = null, debugPts = [];
+
+try {
+  const s = JSON.parse(localStorage.getItem('puttCounter2') || 'null');
+  if (s) {
+    if (s.hole) hole = s.hole;
+    if (s.settings) Object.assign(settings, s.settings);
+    if (Array.isArray(s.hist)) hist = s.hist.filter(h => h && typeof h === 'object');
+  }
+} catch (e) {}
+const save = () => { try { localStorage.setItem('puttCounter2', JSON.stringify({hole, settings, hist})); } catch (e) {} };
+
+/* ---------- scoreboard ---------- */
+const DISTS = [3, 6, 10];
+function renderStats() {
+  const made = hist.filter(h => h.m).length, miss = hist.length - made;
+  let streak = 0; for (let i = hist.length - 1; i >= 0 && hist[i].m; i--) streak++;
+  let best = 0, run = 0; for (const h of hist) { run = h.m ? run + 1 : 0; best = Math.max(best, run); }
+  $('nMade').textContent = made;
+  $('nMiss').textContent = miss;
+  $('nPct').textContent = hist.length ? Math.round(made / hist.length * 100) + '%' : '0%';
+  $('nTotal').textContent = hist.length;
+  $('nStreak').textContent = streak;
+  $('nBest').textContent = best;
+  $('dots').innerHTML = hist.slice(-20).map(h => `<span class="dot${h.m ? '' : ' x'}"></span>`).join('');
+  $('rates').innerHTML = DISTS.map(d => {
+    const a = hist.filter(h => h.d === d), m = a.filter(h => h.m).length, p = a.length ? Math.round(m / a.length * 100) : 0;
+    return `<div class="rate"><span>${d} ft <b>${m}/${a.length}</b>${a.length ? ' · ' + p + '%' : ''}</span><span class="bar"><i style="width:${p}%"></i></span></div>`;
+  }).join('');
+  document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.d === settings.dist)));
+}
+
+let flashTimer = 0;
+function record(made, why) {
+  hist.push({m: made ? 1 : 0, d: settings.dist});
+  if (hist.length > 3000) hist.shift();
+  save(); renderStats();
+  const f = $('flash');
+  f.className = 'flash on ' + (made ? 'make' : 'miss');
+  $('flashBig').textContent = made ? 'MADE' : 'MISSED';
+  $('flashSub').textContent = why || '';
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => f.className = 'flash', 1300);
+}
+
+/* ---------- camera ---------- */
+async function startCamera(deviceId) {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  const base = deviceId ? {deviceId: {exact: deviceId}} : {facingMode: 'environment'};
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({audio: false, video: {...base, width: {ideal: 1920}, height: {ideal: 1080}}});
+  } catch (e) {
+    setStatus('Camera blocked', '');
+    $('empty').querySelector('p').textContent = 'The camera could not start. On iPhone: Settings, Safari, Camera, set to Allow or Ask, then reload this page.';
+    return;
+  }
+  video.srcObject = stream;
+  await video.play().catch(() => {});
+  $('empty').hidden = true;
+  ['moveHole', 'pause'].forEach(id => $(id).disabled = false);
+  listCameras();
+  keepAwake();
+  if (mode === 'off') setMode('setup'); else setMode(mode);
+  if (!running) { running = true; requestAnimationFrame(step); }
+}
+async function listCameras() {
+  try {
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    const curId = stream?.getVideoTracks()[0]?.getSettings?.().deviceId;
+    const sel = $('cam'); sel.innerHTML = '';
+    devs.forEach((d, i) => {
+      const o = document.createElement('option');
+      o.value = d.deviceId; o.textContent = d.label || 'Camera ' + (i + 1);
+      if (d.deviceId === curId) o.selected = true;
+      sel.appendChild(o);
+    });
+  } catch (e) {}
+}
+let wakeLock = null;
+async function keepAwake() { try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && stream) keepAwake(); });
+
+video.addEventListener('loadedmetadata', () => { rebuild(); fitStage(); });
+video.addEventListener('resize', () => { rebuild(); fitStage(); });
+window.addEventListener('resize', fitStage);
+function fitStage() {
+  const vw = video.videoWidth || 16, vh = video.videoHeight || 9;
+  const st = $('stage'); st.style.aspectRatio = vw + '/' + vh;
+  const land = matchMedia('(orientation:landscape) and (max-height:600px)').matches;
+  st.style.maxWidth = Math.floor(window.innerHeight * (land ? 0.8 : 0.6) * vw / vh) + 'px';
+}
+
+// Crop a square around the hole at close to native resolution, so a far-away cup still has detail.
+function rebuild() {
+  const vw = video.videoWidth || 1280, vh = video.videoHeight || 720;
+  const R = settings.r * vw * settings.watch;
+  const S = Math.max(48, Math.min(220, Math.round(2 * R)));
+  const k = S / (2 * R);
+  if (S !== G.S) { small.width = S; small.height = S; frames = [0, 1, 2, 3].map(() => new Uint8Array(S * S)); fIdx = 0; }
+  const mask = new Uint8Array(S * S); let n = 0; const c = S / 2, c2 = c * c;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if ((x + .5 - c) ** 2 + (y + .5 - c) ** 2 <= c2) { mask[y * S + x] = 1; n++; }
+  G = {S, k, ox: hole.x * vw - R, oy: hole.y * vh - R, vw, vh, mask, maskCount: n, rg: settings.r * vw * k, cg: c};
+}
+const toNorm = (gx, gy) => ({x: (G.ox + gx / G.k) / G.vw, y: (G.oy + gy / G.k) / G.vh});
+
+/* ---------- modes ---------- */
+function setStatus(text, cls) { $('status').textContent = text; $('chip').className = 'chip ' + (cls || ''); }
+function setMode(m) {
+  mode = m; track = null;
+  if (m === 'setup') setStatus('Drag the ring onto the cup', '');
+  if (m === 'watch') { setStatus('Watching', 'live'); cooldownUntil = performance.now() + 600; }
+  if (m === 'paused') setStatus('Paused', '');
+  $('pause').textContent = m === 'paused' ? 'Resume' : 'Pause';
+  $('go').textContent = m === 'watch' ? 'Counting' : 'Start counting';
+  $('go').disabled = m === 'watch' || !stream;
+}
+
+/* ---------- tracking ---------- */
+function grab() {
+  const {S, k, ox, oy, vw, vh} = G;
+  // clip the crop to the video frame and place it in the right spot of the small canvas
+  const sx = Math.max(0, ox), sy = Math.max(0, oy);
+  const ex = Math.min(vw, ox + S / k), ey = Math.min(vh, oy + S / k);
+  sctx.fillStyle = '#000'; sctx.fillRect(0, 0, S, S);
+  if (ex > sx && ey > sy) sctx.drawImage(video, sx, sy, ex - sx, ey - sy, (sx - ox) * k, (sy - oy) * k, (ex - sx) * k, (ey - sy) * k);
+  return sctx.getImageData(0, 0, S, S).data;
+}
+
+function step(now) {
+  if (!running) return;
+  requestAnimationFrame(step);
+  if (video.readyState < 2 || !frames.length || !G.mask) { draw(); return; }
+  const d = grab(), S = G.S, N = S * S;
+  fIdx++;
+  const cur = frames[fIdx % 4], old = frames[(fIdx + 1) % 4]; // old = 3 frames back
+  for (let i = 0, j = 0; i < N; i++, j += 4) cur[i] = (d[j] * 77 + d[j + 1] * 150 + d[j + 2] * 29) >> 8;
+  if (fIdx < 4) { draw(); return; }
+
+  const T = settings.sens, mask = G.mask;
+  let n = 0, sx = 0, sy = 0;
+  debugPts = [];
+  for (let i = 0; i < N; i++) {
+    if (mask[i] && Math.abs(cur[i] - old[i]) > T) {
+      n++; const x = i % S, y = (i / S) | 0; sx += x; sy += y;
+      if (settings.debug && debugPts.length < 4000) debugPts.push(x, y);
+    }
+  }
+  const ballArea = Math.PI * (0.4 * G.rg) ** 2;
+  const minPix = Math.max(2, ballArea * 0.25), maxPix = Math.max(ballArea * 9, G.maskCount * 0.3);
+
+  if (mode === 'watch' && now > cooldownUntil) {
+    if (n >= minPix && n <= maxPix) {
+      if (!track) { track = {pts: []}; setStatus('Ball rolling', 'track'); }
+      track.pts.push({gx: sx / n, gy: sy / n});
+      lastMotion = now;
+    } else if (n > maxPix && track) {
+      track = null; setStatus('Watching', 'live'); // a foot, hand or club, not a ball
+    }
+    if (track) {
+      const p = track.pts[track.pts.length - 1];
+      const inCup = Math.hypot(p.gx - G.cg, p.gy - G.cg) < G.rg * 0.9;
+      if (now - lastMotion > (inCup ? 300 : 650)) finish(now);
+    }
+  }
+  draw();
+}
+
+function finish(now) {
+  const pts = track.pts; track = null;
+  setStatus('Watching', 'live');
+  if (pts.length < 3) return;
+  const c = G.cg, r = G.rg;
+  const rel = pts.map(p => Math.hypot(p.gx - c, p.gy - c) / r);
+  let path = 0;
+  for (let i = 1; i < pts.length; i++) path += Math.hypot(pts[i].gx - pts[i - 1].gx, pts[i].gy - pts[i - 1].gy);
+  if (path < r * 0.8) return;                       // jitter, not a roll
+  if (rel[0] < 1.3) return;                         // started at the cup: a hand fishing the ball out
+  if (pts[0].gy < c + 0.3 * r) return;              // came from behind the hole: the ball return, not a putt
+  cooldownUntil = now + 2500;                       // let the ball settle and come back down the chute
+  lastTrail = pts.map(p => toNorm(p.gx, p.gy));
+  const last = rel[rel.length - 1], minD = Math.min(...rel);
+  const e = pts[pts.length - 1], b = pts[Math.max(0, pts.length - 4)];
+  const lateSpeed = Math.hypot(e.gx - b.gx, e.gy - b.gy) / r;
+  const made = last <= 0.75 || (last <= 1.1 && lateSpeed > 0.25);
+  let why = 'In the cup';
+  if (!made) {
+    if (minD <= 1.05) why = 'Lipped out';
+    else if (pts.some(p => p.gy < c - r)) why = 'Ran past into the backstop';
+    else why = Math.min(...pts.map(p => p.gy)) > c + r ? 'Came up short' : 'Missed wide';
+  }
+  record(made, why);
+}
+
+/* ---------- overlay ---------- */
+function draw() {
+  const dpr = window.devicePixelRatio || 1, cw = ov.clientWidth, ch = ov.clientHeight;
+  if (ov.width !== Math.round(cw * dpr) || ov.height !== Math.round(ch * dpr)) { ov.width = Math.round(cw * dpr); ov.height = Math.round(ch * dpr); }
+  const ctx = octx; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, cw, ch);
+  if (mode === 'off') return;
+  const hx = hole.x * cw, hy = hole.y * ch, r = settings.r * cw;
+  if (settings.debug && debugPts.length) {
+    ctx.fillStyle = 'rgba(255,90,80,.85)';
+    const px = cw / G.vw / G.k;
+    for (let i = 0; i < debugPts.length; i += 2) { const p = toNorm(debugPts[i], debugPts[i + 1]); ctx.fillRect(p.x * cw, p.y * ch, Math.max(1, px), Math.max(1, px)); }
+  }
+  ctx.setLineDash([8, 8]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,.75)';
+  ctx.beginPath(); ctx.arc(hx, hy, r * settings.watch, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+  ctx.lineWidth = 3; ctx.strokeStyle = '#ffd23f';
+  ctx.beginPath(); ctx.arc(hx, hy, r, 0, Math.PI * 2); ctx.stroke();
+  if (mode === 'setup') {
+    ctx.font = '600 15px Barlow, system-ui, sans-serif'; ctx.textAlign = 'center';
+    const label = 'Drag onto the cup', tw = ctx.measureText(label).width + 20, ty = Math.max(30, hy - r * settings.watch - 12);
+    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(hx - tw / 2, ty - 20, tw, 28);
+    ctx.fillStyle = '#fff'; ctx.fillText(label, hx, ty);
+  }
+  const trail = track ? track.pts.map(p => toNorm(p.gx, p.gy)) : lastTrail;
+  if (trail && trail.length > 1) {
+    ctx.strokeStyle = track ? '#ffd23f' : 'rgba(255,210,63,.55)'; ctx.lineWidth = 3; ctx.lineJoin = ctx.lineCap = 'round';
+    ctx.beginPath(); trail.forEach((p, i) => i ? ctx.lineTo(p.x * cw, p.y * ch) : ctx.moveTo(p.x * cw, p.y * ch)); ctx.stroke();
+    const p = trail[trail.length - 1]; ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(p.x * cw, p.y * ch, Math.max(4, r * 0.4), 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+/* ---------- controls ---------- */
+let dragging = false;
+function placeHole(e) {
+  const b = ov.getBoundingClientRect();
+  hole = {x: Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)), y: Math.min(1, Math.max(0, (e.clientY - b.top) / b.height))};
+  lastTrail = null; rebuild(); save();
+}
+ov.addEventListener('pointerdown', e => { if (mode !== 'setup') return; dragging = true; ov.setPointerCapture(e.pointerId); placeHole(e); });
+ov.addEventListener('pointermove', e => { if (dragging) placeHole(e); });
+ov.addEventListener('pointerup', () => dragging = false);
+ov.addEventListener('pointercancel', () => dragging = false);
+
+$('startCam').addEventListener('click', () => startCamera());
+$('cam').addEventListener('change', e => startCamera(e.target.value));
+$('go').addEventListener('click', () => setMode('watch'));
+$('moveHole').addEventListener('click', () => setMode('setup'));
+$('pause').addEventListener('click', () => setMode(mode === 'paused' ? 'watch' : 'paused'));
+$('addMade').addEventListener('click', () => record(true, 'Added by hand'));
+$('addMiss').addEventListener('click', () => record(false, 'Added by hand'));
+$('undo').addEventListener('click', () => { hist.pop(); save(); renderStats(); });
+$('seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; settings.dist = +b.dataset.d; save(); renderStats(); });
+let resetArmed = 0;
+$('reset').addEventListener('click', e => {
+  if (Date.now() - resetArmed < 3000) { hist = []; lastTrail = null; save(); renderStats(); e.target.textContent = 'Reset'; resetArmed = 0; return; }
+  resetArmed = Date.now(); e.target.textContent = 'Tap again to reset';
+  setTimeout(() => { e.target.textContent = 'Reset'; }, 3000);
+});
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input,select')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'm') record(true, 'Added by hand');
+  if (k === 'x') record(false, 'Added by hand');
+  if (k === 'u') { hist.pop(); save(); renderStats(); }
+});
+
+const bind = (id, key) => {
+  const el = $(id);
+  if (el.type === 'checkbox') el.checked = !!settings[key]; else el.value = settings[key];
+  el.addEventListener('input', () => {
+    settings[key] = el.type === 'checkbox' ? el.checked : parseFloat(el.value);
+    rebuild(); save();
+  });
+};
+bind('sR', 'r'); bind('sW', 'watch'); bind('sS', 'sens'); bind('dbg', 'debug');
+
+if (!navigator.mediaDevices?.getUserMedia) {
+  $('empty').querySelector('p').textContent = 'This browser cannot reach a camera here. Open the link in Safari or Chrome.';
+  $('startCam').disabled = true;
+}
+renderStats();
+}
+</script>
+</body>
+</html>
