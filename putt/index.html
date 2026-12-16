@@ -48,13 +48,21 @@ video,canvas.ov{position:absolute;inset:0;width:100%;height:100%;display:block}
 video{object-fit:fill}
 canvas.ov{touch-action:none}
 .frame{position:absolute;inset:0}
-body.aiming{overflow:hidden}
-body.aiming .stage{position:fixed;inset:0;z-index:50;border-radius:0;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;width:auto;background:#000}
-body.aiming .frame{inset:auto;left:50%;top:50%;transform:translate(-50%,-50%)}
-body.aiming .setup{padding-bottom:max(14px,env(safe-area-inset-bottom,0px))}
+body.full{overflow:hidden}
+body.full .stage{position:fixed;inset:0;z-index:50;border-radius:0;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;width:auto;background:#000}
+body.full .frame{inset:auto}
+body.full .setup{padding-bottom:max(14px,env(safe-area-inset-bottom,0px))}
+.bug{position:absolute;left:0;right:0;top:0;z-index:2;display:flex;align-items:stretch;gap:6px;padding:max(8px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) 8px max(10px,env(safe-area-inset-left,0px));background:linear-gradient(#0a281e,rgba(10,40,30,.92))}
+.bug div{flex:1;display:grid;justify-items:center;line-height:1;padding:4px 0;border-radius:10px;background:rgba(255,255,255,.06)}
+.bug b{font:800 clamp(26px,min(9vw,8vh),48px)/1 "Barlow Condensed",Impact,sans-serif;font-variant-numeric:tabular-nums}
+.bug span{font-size:12px;font-weight:600;color:var(--dim);margin-top:3px}
+.bug .bx b{color:var(--miss)}.bug .bp b{color:var(--flag)}
+.bug button{min-height:0;padding:0 10px;font-size:15px;border-radius:10px}
+.livebar{position:absolute;left:0;right:0;bottom:0;z-index:2;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:8px max(10px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));background:linear-gradient(rgba(10,40,30,.92),#0a281e)}
+.livebar button{min-height:44px;padding:0 12px;font-size:15px;flex:1 1 auto}
 .flash{position:absolute;inset:0;display:grid;place-content:center;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
 .flash.on{opacity:1}
-.flash b{font:800 clamp(56px,13vw,150px)/1 "Barlow Condensed",Impact,sans-serif;text-shadow:0 4px 24px rgba(0,0,0,.6)}
+.flash b{font:800 clamp(44px,min(13vw,16vh),150px)/1 "Barlow Condensed",Impact,sans-serif;text-shadow:0 4px 24px rgba(0,0,0,.6)}
 .flash span{font-size:clamp(18px,3vw,28px);font-weight:600;text-shadow:0 2px 10px rgba(0,0,0,.8)}
 .flash.make{background:rgba(23,120,70,.4)}.flash.make b{color:#fff}
 .flash.miss{background:rgba(120,20,20,.32)}.flash.miss b{color:var(--miss)}
@@ -138,6 +146,21 @@ ol li{margin-bottom:6px}
             <button class="primary" id="go">Done</button>
           </div>
         </div>
+        <div class="bug" id="bug" hidden>
+          <div><b id="bMade">0</b><span>Made</span></div>
+          <div class="bx"><b id="bMiss">0</b><span>Missed</span></div>
+          <div class="bp"><b id="bPct">0%</b><span>Rate</span></div>
+          <div><b id="bStreak">0</b><span>Streak</span></div>
+          <button id="bDist" aria-label="Putt distance, tap to change">6 ft</button>
+        </div>
+        <div class="livebar" id="livebar" hidden>
+          <button id="pause">Stop counting</button>
+          <button id="moveHole">Re-aim</button>
+          <button class="made" id="lMade">+ Made</button>
+          <button class="miss" id="lMiss">+ Missed</button>
+          <button id="lUndo">Undo</button>
+          <button id="exitCam">Close camera</button>
+        </div>
         <div class="ready" id="ready" hidden>
           <button class="primary big" id="readyBtn">Ready to putt</button>
           <p>Step out of the camera's view of the cup, then tap.</p>
@@ -153,8 +176,6 @@ ol li{margin-bottom:6px}
   </div>
 
   <div class="row" style="margin-top:12px">
-    <button id="moveHole" disabled>Re-aim at cup</button>
-    <button id="pause" disabled>Stop counting</button>
     <span class="sp"></span>
     <button class="made" id="addMade">+ Made</button>
     <button class="miss" id="addMiss">+ Missed</button>
@@ -225,6 +246,8 @@ function renderStats() {
   $('nTotal').textContent = hist.length;
   $('nStreak').textContent = streak;
   $('nBest').textContent = best;
+  $('bMade').textContent = made; $('bMiss').textContent = miss; $('bStreak').textContent = streak;
+  $('bPct').textContent = $('nPct').textContent; $('bDist').textContent = settings.dist + ' ft';
   $('dots').innerHTML = hist.slice(-20).map(h => `<span class="dot${h.m ? '' : ' x'}"></span>`).join('');
   $('rates').innerHTML = DISTS.map(d => {
     const a = hist.filter(h => h.d === d), m = a.filter(h => h.m).length, p = a.length ? Math.round(m / a.length * 100) : 0;
@@ -260,8 +283,7 @@ async function startCamera(deviceId) {
   video.srcObject = stream;
   await video.play().catch(() => {});
   $('empty').hidden = true;
-  $('moveHole').disabled = false;
-  listCameras();
+    listCameras();
   keepAwake();
   if (mode === 'off') {
     try { aimed = !!localStorage.getItem('puttCounter2'); } catch (e) {}
@@ -295,11 +317,15 @@ function fitStage() {
   const st = $('stage'); st.style.aspectRatio = vw + '/' + vh;
   const land = matchMedia('(orientation:landscape) and (max-height:600px)').matches;
   st.style.maxWidth = Math.floor(window.innerHeight * (land ? 0.8 : 0.6) * vw / vh) + 'px';
-  const fr = $('frame');
-  if (mode === 'setup') {
-    const fw = Math.min(window.innerWidth, window.innerHeight * vw / vh);
-    fr.style.width = fw + 'px'; fr.style.height = (fw * vh / vw) + 'px';
-  } else { fr.style.width = ''; fr.style.height = ''; }
+  const fr = $('frame'), full = mode !== 'off' && !!stream;
+  document.body.classList.toggle('full', full);
+  $('bug').hidden = $('livebar').hidden = !full || mode === 'setup';
+  if (full) {
+    const W = window.innerWidth, H = window.innerHeight;
+    const top = mode === 'setup' ? 0 : $('bug').offsetHeight, bot = mode === 'setup' ? 0 : $('livebar').offsetHeight;
+    const ah = Math.max(50, H - top - bot), fw = Math.min(W, ah * vw / vh), fh = fw * vh / vw;
+    Object.assign(fr.style, {width: fw + 'px', height: fh + 'px', left: (W - fw) / 2 + 'px', top: top + (ah - fh) / 2 + 'px'});
+  } else Object.assign(fr.style, {width: '', height: '', left: '', top: ''});
 }
 
 // The area we analyse: a lane that runs from just behind the cup (the backstop) back toward the
@@ -337,13 +363,13 @@ function setMode(m) {
   mode = m; track = null;
   $('setup').hidden = m !== 'setup';
   $('ready').hidden = m !== 'ready';
-  document.body.classList.toggle('aiming', m === 'setup');
   fitStage();
   if (m === 'setup') { setStatus('Aiming', ''); setupMsg = setupMsg || 'Tap the cup'; showSetup(); }
   if (m === 'ready') setStatus('Not counting', '');
   if (m === 'learn') { setStatus('Hold still, reading the green', 'track'); bgFrames = 0; learnUntil = performance.now() + 1300; }
   if (m === 'watch') { setStatus('Counting', 'live'); cooldownUntil = performance.now() + 400; }
   $('pause').disabled = !(m === 'watch' || m === 'learn');
+  if (m === 'off') { $('empty').hidden = false; }
 }
 
 /* ---------- tracking ---------- */
@@ -615,6 +641,14 @@ $('go').addEventListener('click', () => setMode('ready'));
 $('readyBtn').addEventListener('click', () => setMode('learn'));
 $('moveHole').addEventListener('click', () => { setupMsg = aimed ? 'Drag the ring onto the cup, or tap the cup.' : 'Tap the cup'; setMode('setup'); });
 $('pause').addEventListener('click', () => setMode('ready'));
+$('lMade').addEventListener('click', () => record(true, 'Added by hand'));
+$('lMiss').addEventListener('click', () => record(false, 'Added by hand'));
+$('lUndo').addEventListener('click', () => { hist.pop(); save(); renderStats(); });
+$('bDist').addEventListener('click', () => { settings.dist = DISTS[(DISTS.indexOf(settings.dist) + 1) % DISTS.length]; save(); renderStats(); });
+$('exitCam').addEventListener('click', () => {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null; running = false; video.srcObject = null; setMode('off'); setStatus('Camera off', '');
+});
 $('addMade').addEventListener('click', () => record(true, 'Added by hand'));
 $('addMiss').addEventListener('click', () => record(false, 'Added by hand'));
 $('undo').addEventListener('click', () => { hist.pop(); save(); renderStats(); });
