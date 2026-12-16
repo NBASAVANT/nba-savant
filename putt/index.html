@@ -76,6 +76,9 @@ label{display:grid;gap:2px;color:var(--dim);font-size:15px;font-weight:600}
 input[type=range]{width:100%;accent-color:var(--flag);height:32px}
 select{font:16px Barlow,system-ui,sans-serif;min-height:44px;border-radius:10px;background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:0 10px;max-width:100%}
 .setup{position:absolute;left:0;right:0;bottom:0;display:grid;justify-items:center;gap:8px;padding:28px 12px 12px;background:linear-gradient(transparent,rgba(0,0,0,.75))}
+.ready{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;padding:16px;text-align:center;background:rgba(5,20,14,.5)}
+.ready p{margin:0;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+button.big{min-height:64px;font-size:22px;padding:0 34px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
 .setup p{margin:0;font-weight:600;font-size:18px;text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.8)}
 .setup .row{justify-content:center}
 .setup .sz{min-width:52px;font-size:22px;padding:0}
@@ -135,6 +138,10 @@ ol li{margin-bottom:6px}
             <button class="primary" id="go">Done</button>
           </div>
         </div>
+        <div class="ready" id="ready" hidden>
+          <button class="primary big" id="readyBtn">Ready to putt</button>
+          <p>Step out of the camera's view of the cup, then tap.</p>
+        </div>
         <div class="flash" id="flash"><b id="flashBig"></b><span id="flashSub"></span></div>
         <div class="empty" id="empty">
           <div class="cup"></div>
@@ -147,7 +154,7 @@ ol li{margin-bottom:6px}
 
   <div class="row" style="margin-top:12px">
     <button id="moveHole" disabled>Re-aim at cup</button>
-    <button id="pause" disabled>Pause</button>
+    <button id="pause" disabled>Stop counting</button>
     <span class="sp"></span>
     <button class="made" id="addMade">+ Made</button>
     <button class="miss" id="addMiss">+ Missed</button>
@@ -158,7 +165,7 @@ ol li{margin-bottom:6px}
   <details>
   <summary>Fine-tune (optional)</summary>
   <div class="sliders">
-    <label>Watch area around hole<input type="range" id="sW" min="2" max="8" step="0.1"></label>
+    <label>How far in front of the cup to watch<input type="range" id="sW" min="6" max="20" step="1"></label>
     <label>Motion sensitivity<input type="range" id="sS" min="8" max="60" step="1"></label>
     <label>Camera<select id="cam"><option value="">Back camera</option></select></label>
     <label class="check"><input type="checkbox" id="dbg"> Show detected motion</label>
@@ -170,8 +177,8 @@ ol li{margin-bottom:6px}
     <ol>
       <li>Prop the phone a few feet behind where you putt from, a little raised if you can, aimed down the line so the cup and the wooden backstop are in view. Sideways works best.</li>
       <li>Press <b>Start camera</b> and tap the cup on the full screen view. It finds the cup and draws a yellow ring around it. Drag the ring with your finger to move it, pinch or use <b>−</b> and <b>+</b> to size it, then press <b>Done</b>.</li>
-      <li>The dashed circle is the watch area. It only follows a ball that rolls into it from your side, so the ball coming back down the return chute is ignored.</li>
-      <li>Pick your distance and putt. A ball that drops into the ring is a make. One that runs past into the backstop, lips out or stops short is a miss.</li>
+      <li>The dashed outline is the lane it watches, from your side up to the backstop. It only follows a ball that starts rolling on your side of the cup and heads toward it, so the ball coming back down the return chute is ignored.</li>
+      <li>Press <b>Ready to putt</b> and keep still for a second while it reads the green. Pick your distance and putt. A ball that drops into the ring is a make. One that runs past into the backstop, lips out or stops short is a miss.</li>
       <li>If it gets one wrong, press <b>Undo</b> and tap <b>+ Made</b> or <b>+ Missed</b>.</li>
       <li>Steady lighting helps. If it reacts to shadows or flicker, lower the sensitivity. If it misses fast putts, raise it. <b>Show detected motion</b> paints what it sees in red.</li>
     </ol>
@@ -187,19 +194,20 @@ const sctx = small.getContext('2d', {willReadFrequently: true});
 
 let stream = null, running = false, mode = 'off'; // off | setup | watch | paused
 let hole = {x: .5, y: .35};
-const settings = {r: .03, watch: 4, sens: 22, debug: false, dist: 6};
+const settings = {r: .03, lane: 10, sens: 22, debug: false, dist: 6};
 let hist = []; // {m:1|0, d:feet}
 
 // geometry of the crop around the hole that gets analysed
-let G = {S: 0, k: 1, ox: 0, oy: 0, vw: 16, vh: 9, mask: null, maskCount: 0, rg: 1, cg: 0};
+let G = {Sw: 0, Sh: 0, k: 1, ox: 0, oy: 0, vw: 16, vh: 9, mask: null};
+let bg = null, bgFrames = 0, learnUntil = 0, busyUntil = 0;
 let frames = [], fIdx = 0;
-let cand = null, stk = null, track = null, lastMotion = 0, cooldownUntil = 0, lastTrail = null, debugPts = [];
+let cand = null, stk = null, track = null, cooldownUntil = 0, lastTrail = null, debugPts = [];
 
 try {
   const s = JSON.parse(localStorage.getItem('puttCounter2') || 'null');
   if (s) {
     if (s.hole) hole = s.hole;
-    if (s.settings) Object.assign(settings, s.settings);
+    if (s.settings) { Object.assign(settings, s.settings); if (!(settings.lane >= 6)) settings.lane = 10; }
     if (Array.isArray(s.hist)) hist = s.hist.filter(h => h && typeof h === 'object');
   }
 } catch (e) {}
@@ -252,12 +260,12 @@ async function startCamera(deviceId) {
   video.srcObject = stream;
   await video.play().catch(() => {});
   $('empty').hidden = true;
-  ['moveHole', 'pause'].forEach(id => $(id).disabled = false);
+  $('moveHole').disabled = false;
   listCameras();
   keepAwake();
   if (mode === 'off') {
     try { aimed = !!localStorage.getItem('puttCounter2'); } catch (e) {}
-    if (aimed) setMode('watch'); else { setupMsg = 'Tap the cup'; setMode('setup'); }
+    if (aimed) setMode('ready'); else { setupMsg = 'Tap the cup'; setMode('setup'); }
   } else setMode(mode);
   if (!running) { running = true; requestAnimationFrame(step); }
 }
@@ -293,16 +301,32 @@ function fitStage() {
   } else { fr.style.width = ''; fr.style.height = ''; }
 }
 
-// Crop a square around the hole at close to native resolution, so a far-away cup still has detail.
+// The area we analyse: a lane that runs from just behind the cup (the backstop) back toward the
+// camera, widening a little with perspective. It is cropped at close to native resolution so a
+// far-away ball still covers enough pixels.
 function rebuild() {
   const vw = video.videoWidth || 1280, vh = video.videoHeight || 720;
-  const R = settings.r * vw * settings.watch;
-  const S = Math.max(48, Math.min(220, Math.round(2 * R)));
-  const k = S / (2 * R);
-  if (S !== G.S) { small.width = S; small.height = S; frames = [0, 1, 2, 3].map(() => new Uint8Array(S * S)); fIdx = 0; }
-  const mask = new Uint8Array(S * S); let n = 0; const c = S / 2, c2 = c * c;
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if ((x + .5 - c) ** 2 + (y + .5 - c) ** 2 <= c2) { mask[y * S + x] = 1; n++; }
-  G = {S, k, ox: hole.x * vw - R, oy: hole.y * vh - R, vw, vh, mask, maskCount: n, rg: settings.r * vw * k, cg: c};
+  const R = settings.r * vw, cx = hole.x * vw, cy = hole.y * vh;
+  const hw = 3.2 * R, hwMax = hw * 1.7;
+  const top = Math.max(0, cy - 3.2 * R), bot = Math.min(vh, cy + settings.lane * R);
+  const left = Math.max(0, cx - hwMax), right = Math.min(vw, cx + hwMax);
+  const w = Math.max(8, right - left), h = Math.max(8, bot - top);
+  const k = Math.min(1, 260 / Math.max(w, h));
+  const Sw = Math.max(16, Math.round(w * k)), Sh = Math.max(16, Math.round(h * k)), N = Sw * Sh;
+  if (Sw !== G.Sw || Sh !== G.Sh) {
+    small.width = Sw; small.height = Sh;
+    frames = [0, 1, 2, 3].map(() => new Uint8Array(N)); fIdx = 0;
+    cand = new Uint8Array(N); stk = new Int32Array(N); bg = new Float32Array(N);
+  }
+  const cgx = (cx - left) * k, cgy = (cy - top) * k, rg = R * k, botg = Sh;
+  const mask = new Uint8Array(N); let n = 0;
+  for (let y = 0; y < Sh; y++) {
+    const grow = y > cgy ? 1 + 0.7 * (y - cgy) / Math.max(1, botg - cgy) : 1;
+    const half = hw * k * grow;
+    for (let x = 0; x < Sw; x++) if (Math.abs(x + .5 - cgx) <= half) { mask[y * Sw + x] = 1; n++; }
+  }
+  G = {Sw, Sh, k, ox: left, oy: top, vw, vh, mask, maskCount: n, rg, cgx, cgy, hwg: hw * k, botg};
+  bgFrames = 0; track = null;
 }
 const toNorm = (gx, gy) => ({x: (G.ox + gx / G.k) / G.vw, y: (G.oy + gy / G.k) / G.vh});
 
@@ -310,109 +334,143 @@ const toNorm = (gx, gy) => ({x: (G.ox + gx / G.k) / G.vw, y: (G.oy + gy / G.k) /
 function setStatus(text, cls) { $('status').textContent = text; $('chip').className = 'chip ' + (cls || ''); }
 function setMode(m) {
   mode = m; track = null;
-  if (m === 'setup') setStatus('Aiming', '');
   $('setup').hidden = m !== 'setup';
+  $('ready').hidden = m !== 'ready';
   document.body.classList.toggle('aiming', m === 'setup');
   fitStage();
-  if (m === 'setup') { setupMsg = setupMsg || 'Tap the cup'; showSetup(); }
-  if (m === 'watch') { setStatus('Watching', 'live'); cooldownUntil = performance.now() + 600; }
-  if (m === 'paused') setStatus('Paused', '');
-  $('pause').textContent = m === 'paused' ? 'Resume' : 'Pause';
+  if (m === 'setup') { setStatus('Aiming', ''); setupMsg = setupMsg || 'Tap the cup'; showSetup(); }
+  if (m === 'ready') setStatus('Not counting', '');
+  if (m === 'learn') { setStatus('Hold still, reading the green', 'track'); bgFrames = 0; learnUntil = performance.now() + 1300; }
+  if (m === 'watch') { setStatus('Counting', 'live'); cooldownUntil = performance.now() + 400; }
+  $('pause').disabled = !(m === 'watch' || m === 'learn');
 }
 
 /* ---------- tracking ---------- */
 function grab() {
-  const {S, k, ox, oy, vw, vh} = G;
-  // clip the crop to the video frame and place it in the right spot of the small canvas
-  const sx = Math.max(0, ox), sy = Math.max(0, oy);
-  const ex = Math.min(vw, ox + S / k), ey = Math.min(vh, oy + S / k);
-  sctx.fillStyle = '#000'; sctx.fillRect(0, 0, S, S);
-  if (ex > sx && ey > sy) sctx.drawImage(video, sx, sy, ex - sx, ey - sy, (sx - ox) * k, (sy - oy) * k, (ex - sx) * k, (ey - sy) * k);
-  return sctx.getImageData(0, 0, S, S).data;
+  const {Sw, Sh, k, ox, oy} = G;
+  sctx.drawImage(video, ox, oy, Sw / k, Sh / k, 0, 0, Sw, Sh);
+  return sctx.getImageData(0, 0, Sw, Sh).data;
 }
+
+// Expected ball size grows as it gets nearer the camera (lower in the picture).
+const persp = gy => 1 + 0.9 * Math.max(0, gy - G.cgy) / Math.max(1, G.botg - G.cgy);
 
 function step(now) {
   if (!running) return;
   requestAnimationFrame(step);
   if (video.readyState < 2 || !frames.length || !G.mask) { draw(); return; }
-  const d = grab(), S = G.S, N = S * S;
+  const d = grab(), Sw = G.Sw, N = Sw * G.Sh, mask = G.mask;
   fIdx++;
   const cur = frames[fIdx % 4], old = frames[(fIdx + 1) % 4]; // old = 3 frames back
   for (let i = 0, j = 0; i < N; i++, j += 4) cur[i] = (d[j] * 77 + d[j + 1] * 150 + d[j + 2] * 29) >> 8;
   if (fIdx < 4) { draw(); return; }
 
-  const T = settings.sens, mask = G.mask;
-  // Typical brightness of the green in view, so we only look at things clearly brighter (a white ball).
-  const samp = [];
-  for (let i = 0; i < N; i += 7) if (mask[i]) samp.push(cur[i]);
-  samp.sort((a, b) => a - b);
-  const B = (samp[samp.length >> 1] || 0) + 28;
-  if (!cand || cand.length !== N) { cand = new Uint8Array(N); stk = new Int32Array(N); }
+  // 1. Learn what the empty green looks like (background model).
+  if (mode === 'learn' || bgFrames < 20) {
+    bgFrames++;
+    const a = 1 / Math.min(bgFrames, 30);
+    for (let i = 0; i < N; i++) bg[i] += (cur[i] - bg[i]) * a;
+    if (mode === 'learn' && now > learnUntil) setMode('watch');
+    draw(); return;
+  }
+
+  // 2. Correct for the camera's automatic brightness changes.
+  const diffs = [];
+  for (let i = 0; i < N; i += 9) if (mask[i]) diffs.push(cur[i] - bg[i]);
+  diffs.sort((a, b) => a - b);
+  const shift = diffs[diffs.length >> 1] || 0;
+
+  // 3. Candidate ball pixels: clearly brighter than the learned green AND moving right now.
+  const T = settings.sens;
   cand.fill(0);
-  let tot = 0;
+  let tot = 0, fgTot = 0;
   debugPts = [];
   for (let i = 0; i < N; i++) {
-    if (mask[i] && cur[i] > B && Math.abs(cur[i] - old[i]) > T) {
+    if (!mask[i]) continue;
+    const fg = cur[i] - bg[i] - shift;
+    if (fg > T) fgTot++;
+    if (fg > T && Math.abs(cur[i] - old[i]) > T * 0.5) {
       cand[i] = 1; tot++;
-      if (settings.debug && debugPts.length < 4000) debugPts.push(i % S, (i / S) | 0);
+      if (settings.debug && debugPts.length < 4000) debugPts.push(i % Sw, (i / Sw) | 0);
+    } else {
+      bg[i] += (cur[i] - shift - bg[i]) * 0.03; // slowly follow lighting changes, never learn the ball
     }
   }
-  const r = G.rg, ballArea = Math.PI * (0.42 * r) ** 2;
-  const minPix = Math.max(3, ballArea * 0.15), maxPix = Math.max(12, ballArea * 4);
 
-  // Group the changed bright pixels into blobs and keep only ball-sized ones.
-  let best = null;
-  if (tot && tot < G.maskCount * 0.2) {
-    const prev = track && track.pts.length ? track.pts[track.pts.length - 1] : null;
+  // 4. Group into blobs and keep the ones shaped and sized like a ball.
+  const r = G.rg, ballArea = Math.PI * (0.42 * r) ** 2, blobs = [];
+  // Something much bigger than a ball in the lane (a foot, leg, club or hand): don't trust anything for a moment.
+  if (fgTot > ballArea * 14 || tot > G.maskCount * 0.15) busyUntil = now + 700;
+  if (tot && now > busyUntil) {
     for (let i = 0; i < N; i++) {
       if (cand[i] !== 1) continue;
-      let sp = 0, n = 0, ax = 0, ay = 0; stk[sp++] = i; cand[i] = 2;
+      let sp = 0, n = 0, ax = 0, ay = 0, x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
+      stk[sp++] = i; cand[i] = 2;
       while (sp) {
-        const q = stk[--sp], x = q % S, y = (q / S) | 0;
+        const q = stk[--sp], x = q % Sw, y = (q / Sw) | 0;
         n++; ax += x; ay += y;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
         if (x > 0 && cand[q - 1] === 1) { cand[q - 1] = 2; stk[sp++] = q - 1; }
-        if (x < S - 1 && cand[q + 1] === 1) { cand[q + 1] = 2; stk[sp++] = q + 1; }
-        if (y > 0 && cand[q - S] === 1) { cand[q - S] = 2; stk[sp++] = q - S; }
-        if (y < S - 1 && cand[q + S] === 1) { cand[q + S] = 2; stk[sp++] = q + S; }
+        if (x < Sw - 1 && cand[q + 1] === 1) { cand[q + 1] = 2; stk[sp++] = q + 1; }
+        if (q >= Sw && cand[q - Sw] === 1) { cand[q - Sw] = 2; stk[sp++] = q - Sw; }
+        if (q + Sw < N && cand[q + Sw] === 1) { cand[q + Sw] = 2; stk[sp++] = q + Sw; }
       }
-      if (n < minPix || n > maxPix) continue;
-      const c = {gx: ax / n, gy: ay / n, n};
-      if (prev) {
-        c.jump = Math.hypot(c.gx - prev.gx, c.gy - prev.gy);
-        if (c.jump > r * 3.5) continue;              // too far from where the ball just was
-        if (!best || c.jump < best.jump) best = c;
-      } else if (!best || n > best.n) best = c;
+      const gy = ay / n, s2 = persp(gy) ** 2, bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+      if (n < Math.max(3, ballArea * s2 * 0.15) || n > Math.max(14, ballArea * s2 * 3)) continue; // wrong size
+      if (Math.min(bw, bh) > 1.9 * 0.84 * r * Math.sqrt(s2) + 2) continue;                          // wider than a ball
+      if (Math.max(bw, bh) / Math.min(bw, bh) > 3) continue;                                     // a streak or edge, not round
+      if (n / (bw * bh) < 0.3) continue;                                                          // ragged, not a solid ball
+      blobs.push({gx: ax / n, gy});
     }
   }
 
-  if (mode === 'watch' && now > cooldownUntil) {
-    if (best) {
-      if (!track) track = {pts: []};
-      track.pts.push({gx: best.gx, gy: best.gy});
-      lastMotion = now;
-      if (track.pts.length === 4) setStatus('Ball rolling', 'track');
-    }
-    if (track) {
-      const p = track.pts[track.pts.length - 1];
-      const inCup = Math.hypot(p.gx - G.cg, p.gy - G.cg) < r * 0.9;
-      if (now - lastMotion > (inCup ? 300 : 650)) finish(now);
-    }
-  }
+  if (mode === 'watch' && now > cooldownUntil) updateTrack(blobs, now);
   draw();
 }
 
+// 5. Follow one ball with a constant-velocity prediction (an alpha-beta filter, a light Kalman filter).
+function updateTrack(blobs, now) {
+  const r = G.rg;
+  if (now < busyUntil && track && !track.confirmed) track = null;
+  if (!track) {
+    // A new putt can only start in front of the cup (your side), never at or behind it.
+    const start = blobs.filter(b => b.gy > G.cgy + 1.2 * r).sort((a, b) => b.gy - a.gy)[0];
+    if (start) track = {x: start.gx, y: start.gy, vx: 0, vy: 0, pts: [{gx: start.gx, gy: start.gy}], miss: 0, confirmed: false, last: now};
+    return;
+  }
+  const px = track.x + track.vx, py = track.y + track.vy;
+  const gate = Math.max(1.8 * r, 0.6 * Math.hypot(track.vx, track.vy) + 1.2 * r);
+  let m = null, md = 1e9;
+  for (const b of blobs) { const dd = Math.hypot(b.gx - px, b.gy - py); if (dd < gate && dd < md) { md = dd; m = b; } }
+  if (m) {
+    const rx = m.gx - px, ry = m.gy - py;
+    track.x = px + 0.85 * rx; track.y = py + 0.85 * ry;
+    track.vx += 0.4 * rx; track.vy += 0.4 * ry;
+    track.pts.push({gx: m.gx, gy: m.gy}); track.miss = 0; track.last = now;
+    if (!track.confirmed && track.pts.length >= 4) {
+      const a = track.pts[0], b = track.pts[track.pts.length - 1];
+      const da = Math.hypot(a.gx - G.cgx, a.gy - G.cgy), db = Math.hypot(b.gx - G.cgx, b.gy - G.cgy);
+      const moved = Math.hypot(b.gx - a.gx, b.gy - a.gy);
+      if (moved > 0.8 * r && da - db > 0.6 * moved && b.gy < a.gy) { /* rolling up the lane, closing in on the cup */ track.confirmed = true; setStatus('Ball rolling', 'track'); }
+      else if (track.pts.length > 8) track = null; // never behaved like a putt
+    }
+  } else {
+    track.miss++;
+    track.x = px; track.y = py; track.vx *= 0.8; track.vy *= 0.8; // coast for a moment
+    const lp = track.pts[track.pts.length - 1];
+    const inCup = Math.hypot(lp.gx - G.cgx, lp.gy - G.cgy) < r * 0.9;
+    if (!track.confirmed && track.miss > 3) { track = null; return; }
+    if (now - track.last > (inCup ? 300 : 650)) finish(now);
+  }
+}
+
 function finish(now) {
-  const pts = track.pts; track = null;
-  setStatus('Watching', 'live');
-  if (pts.length < 4) return;
-  const c = G.cg, r = G.rg;
-  const rel = pts.map(p => Math.hypot(p.gx - c, p.gy - c) / r);
-  let path = 0;
-  for (let i = 1; i < pts.length; i++) path += Math.hypot(pts[i].gx - pts[i - 1].gx, pts[i].gy - pts[i - 1].gy);
-  if (path < r * 0.8) return;                       // jitter, not a roll
-  if (rel[0] < 1.3) return;                         // started at the cup: a hand fishing the ball out
-  if (pts[0].gy < c + 0.3 * r) return;              // came from behind the hole: the ball return, not a putt
-  cooldownUntil = now + 2500;                       // let the ball settle and come back down the chute
+  const pts = track.pts, ok = track.confirmed; track = null;
+  setStatus('Counting', 'live');
+  if (!ok || pts.length < 4) return;
+  const cx = G.cgx, cy = G.cgy, r = G.rg;
+  const rel = pts.map(p => Math.hypot(p.gx - cx, p.gy - cy) / r);
+  cooldownUntil = now + 2500; // let the ball settle and come back down the return chute
   lastTrail = pts.map(p => toNorm(p.gx, p.gy));
   const last = rel[rel.length - 1], minD = Math.min(...rel);
   const e = pts[pts.length - 1], b = pts[Math.max(0, pts.length - 4)];
@@ -421,8 +479,8 @@ function finish(now) {
   let why = 'In the cup';
   if (!made) {
     if (minD <= 1.05) why = 'Lipped out';
-    else if (pts.some(p => p.gy < c - r)) why = 'Ran past into the backstop';
-    else why = Math.min(...pts.map(p => p.gy)) > c + r ? 'Came up short' : 'Missed wide';
+    else if (pts.some(p => p.gy < cy - r)) why = 'Ran past into the backstop';
+    else why = Math.min(...pts.map(p => p.gy)) > cy + r ? 'Came up short' : 'Missed wide';
   }
   record(made, why);
 }
@@ -432,18 +490,25 @@ function draw() {
   const dpr = window.devicePixelRatio || 1, cw = ov.clientWidth, ch = ov.clientHeight;
   if (ov.width !== Math.round(cw * dpr) || ov.height !== Math.round(ch * dpr)) { ov.width = Math.round(cw * dpr); ov.height = Math.round(ch * dpr); }
   const ctx = octx; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, cw, ch);
-  if (mode === 'off' || (mode === 'setup' && !aimed)) return;
+  if (mode === 'off' || (mode === 'setup' && !aimed) || !G.mask) return;
   const hx = hole.x * cw, hy = hole.y * ch, r = settings.r * cw;
   if (settings.debug && debugPts.length) {
     ctx.fillStyle = 'rgba(255,90,80,.85)';
-    const px = cw / G.vw / G.k;
-    for (let i = 0; i < debugPts.length; i += 2) { const p = toNorm(debugPts[i], debugPts[i + 1]); ctx.fillRect(p.x * cw, p.y * ch, Math.max(1, px), Math.max(1, px)); }
+    const px = Math.max(1, cw / G.vw / G.k);
+    for (let i = 0; i < debugPts.length; i += 2) { const p = toNorm(debugPts[i], debugPts[i + 1]); ctx.fillRect(p.x * cw, p.y * ch, px, px); }
   }
-  ctx.setLineDash([8, 8]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,.75)';
-  ctx.beginPath(); ctx.arc(hx, hy, r * settings.watch, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+  // the lane being watched
+  const t = toNorm(0, Math.max(0, G.cgy - 3.2 * G.rg)), bt = toNorm(0, G.botg);
+  const hwN = G.hwg / G.k / G.vw * cw;
+  ctx.setLineDash([8, 8]); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,.6)';
+  ctx.beginPath();
+  ctx.moveTo(hx - hwN, t.y * ch); ctx.lineTo(hx + hwN, t.y * ch);
+  ctx.lineTo(hx + hwN, hy); ctx.lineTo(hx + hwN * 1.7, bt.y * ch);
+  ctx.lineTo(hx - hwN * 1.7, bt.y * ch); ctx.lineTo(hx - hwN, hy); ctx.closePath();
+  ctx.stroke(); ctx.setLineDash([]);
   ctx.lineWidth = 3; ctx.strokeStyle = '#ffd23f';
   ctx.beginPath(); ctx.arc(hx, hy, r, 0, Math.PI * 2); ctx.stroke();
-  const trail = track ? (track.pts.length >= 4 ? track.pts.map(p => toNorm(p.gx, p.gy)) : null) : lastTrail;
+  const trail = track ? (track.confirmed ? track.pts.map(p => toNorm(p.gx, p.gy)) : null) : lastTrail;
   if (trail && trail.length > 1) {
     ctx.strokeStyle = track ? '#ffd23f' : 'rgba(255,210,63,.55)'; ctx.lineWidth = 3; ctx.lineJoin = ctx.lineCap = 'round';
     ctx.beginPath(); trail.forEach((p, i) => i ? ctx.lineTo(p.x * cw, p.y * ch) : ctx.moveTo(p.x * cw, p.y * ch)); ctx.stroke();
@@ -545,9 +610,10 @@ $('bigger').addEventListener('click', () => resize(1.12));
 
 $('startCam').addEventListener('click', () => startCamera());
 $('cam').addEventListener('change', e => startCamera(e.target.value));
-$('go').addEventListener('click', () => setMode('watch'));
+$('go').addEventListener('click', () => setMode('ready'));
+$('readyBtn').addEventListener('click', () => setMode('learn'));
 $('moveHole').addEventListener('click', () => { setupMsg = aimed ? 'Drag the ring onto the cup, or tap the cup.' : 'Tap the cup'; setMode('setup'); });
-$('pause').addEventListener('click', () => setMode(mode === 'paused' ? 'watch' : 'paused'));
+$('pause').addEventListener('click', () => setMode('ready'));
 $('addMade').addEventListener('click', () => record(true, 'Added by hand'));
 $('addMiss').addEventListener('click', () => record(false, 'Added by hand'));
 $('undo').addEventListener('click', () => { hist.pop(); save(); renderStats(); });
@@ -574,7 +640,7 @@ const bind = (id, key) => {
     rebuild(); save();
   });
 };
-bind('sW', 'watch'); bind('sS', 'sens'); bind('dbg', 'debug');
+bind('sW', 'lane'); bind('sS', 'sens'); bind('dbg', 'debug');
 
 if (!navigator.mediaDevices?.getUserMedia) {
   $('empty').querySelector('p').textContent = 'This browser cannot reach a camera here. Open the link in Safari or Chrome.';
