@@ -193,7 +193,7 @@ let hist = []; // {m:1|0, d:feet}
 // geometry of the crop around the hole that gets analysed
 let G = {S: 0, k: 1, ox: 0, oy: 0, vw: 16, vh: 9, mask: null, maskCount: 0, rg: 1, cg: 0};
 let frames = [], fIdx = 0;
-let track = null, lastMotion = 0, cooldownUntil = 0, lastTrail = null, debugPts = [];
+let cand = null, stk = null, track = null, lastMotion = 0, cooldownUntil = 0, lastTrail = null, debugPts = [];
 
 try {
   const s = JSON.parse(localStorage.getItem('puttCounter2') || 'null');
@@ -342,28 +342,59 @@ function step(now) {
   if (fIdx < 4) { draw(); return; }
 
   const T = settings.sens, mask = G.mask;
-  let n = 0, sx = 0, sy = 0;
+  // Typical brightness of the green in view, so we only look at things clearly brighter (a white ball).
+  const samp = [];
+  for (let i = 0; i < N; i += 7) if (mask[i]) samp.push(cur[i]);
+  samp.sort((a, b) => a - b);
+  const B = (samp[samp.length >> 1] || 0) + 28;
+  if (!cand || cand.length !== N) { cand = new Uint8Array(N); stk = new Int32Array(N); }
+  cand.fill(0);
+  let tot = 0;
   debugPts = [];
   for (let i = 0; i < N; i++) {
-    if (mask[i] && Math.abs(cur[i] - old[i]) > T) {
-      n++; const x = i % S, y = (i / S) | 0; sx += x; sy += y;
-      if (settings.debug && debugPts.length < 4000) debugPts.push(x, y);
+    if (mask[i] && cur[i] > B && Math.abs(cur[i] - old[i]) > T) {
+      cand[i] = 1; tot++;
+      if (settings.debug && debugPts.length < 4000) debugPts.push(i % S, (i / S) | 0);
     }
   }
-  const ballArea = Math.PI * (0.4 * G.rg) ** 2;
-  const minPix = Math.max(2, ballArea * 0.25), maxPix = Math.max(ballArea * 9, G.maskCount * 0.3);
+  const r = G.rg, ballArea = Math.PI * (0.42 * r) ** 2;
+  const minPix = Math.max(3, ballArea * 0.15), maxPix = Math.max(12, ballArea * 4);
+
+  // Group the changed bright pixels into blobs and keep only ball-sized ones.
+  let best = null;
+  if (tot && tot < G.maskCount * 0.2) {
+    const prev = track && track.pts.length ? track.pts[track.pts.length - 1] : null;
+    for (let i = 0; i < N; i++) {
+      if (cand[i] !== 1) continue;
+      let sp = 0, n = 0, ax = 0, ay = 0; stk[sp++] = i; cand[i] = 2;
+      while (sp) {
+        const q = stk[--sp], x = q % S, y = (q / S) | 0;
+        n++; ax += x; ay += y;
+        if (x > 0 && cand[q - 1] === 1) { cand[q - 1] = 2; stk[sp++] = q - 1; }
+        if (x < S - 1 && cand[q + 1] === 1) { cand[q + 1] = 2; stk[sp++] = q + 1; }
+        if (y > 0 && cand[q - S] === 1) { cand[q - S] = 2; stk[sp++] = q - S; }
+        if (y < S - 1 && cand[q + S] === 1) { cand[q + S] = 2; stk[sp++] = q + S; }
+      }
+      if (n < minPix || n > maxPix) continue;
+      const c = {gx: ax / n, gy: ay / n, n};
+      if (prev) {
+        c.jump = Math.hypot(c.gx - prev.gx, c.gy - prev.gy);
+        if (c.jump > r * 3.5) continue;              // too far from where the ball just was
+        if (!best || c.jump < best.jump) best = c;
+      } else if (!best || n > best.n) best = c;
+    }
+  }
 
   if (mode === 'watch' && now > cooldownUntil) {
-    if (n >= minPix && n <= maxPix) {
-      if (!track) { track = {pts: []}; setStatus('Ball rolling', 'track'); }
-      track.pts.push({gx: sx / n, gy: sy / n});
+    if (best) {
+      if (!track) track = {pts: []};
+      track.pts.push({gx: best.gx, gy: best.gy});
       lastMotion = now;
-    } else if (n > maxPix && track) {
-      track = null; setStatus('Watching', 'live'); // a foot, hand or club, not a ball
+      if (track.pts.length === 4) setStatus('Ball rolling', 'track');
     }
     if (track) {
       const p = track.pts[track.pts.length - 1];
-      const inCup = Math.hypot(p.gx - G.cg, p.gy - G.cg) < G.rg * 0.9;
+      const inCup = Math.hypot(p.gx - G.cg, p.gy - G.cg) < r * 0.9;
       if (now - lastMotion > (inCup ? 300 : 650)) finish(now);
     }
   }
@@ -373,7 +404,7 @@ function step(now) {
 function finish(now) {
   const pts = track.pts; track = null;
   setStatus('Watching', 'live');
-  if (pts.length < 3) return;
+  if (pts.length < 4) return;
   const c = G.cg, r = G.rg;
   const rel = pts.map(p => Math.hypot(p.gx - c, p.gy - c) / r);
   let path = 0;
@@ -412,7 +443,7 @@ function draw() {
   ctx.beginPath(); ctx.arc(hx, hy, r * settings.watch, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
   ctx.lineWidth = 3; ctx.strokeStyle = '#ffd23f';
   ctx.beginPath(); ctx.arc(hx, hy, r, 0, Math.PI * 2); ctx.stroke();
-  const trail = track ? track.pts.map(p => toNorm(p.gx, p.gy)) : lastTrail;
+  const trail = track ? (track.pts.length >= 4 ? track.pts.map(p => toNorm(p.gx, p.gy)) : null) : lastTrail;
   if (trail && trail.length > 1) {
     ctx.strokeStyle = track ? '#ffd23f' : 'rgba(255,210,63,.55)'; ctx.lineWidth = 3; ctx.lineJoin = ctx.lineCap = 'round';
     ctx.beginPath(); trail.forEach((p, i) => i ? ctx.lineTo(p.x * cw, p.y * ch) : ctx.moveTo(p.x * cw, p.y * ch)); ctx.stroke();
