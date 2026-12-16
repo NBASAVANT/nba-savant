@@ -265,7 +265,8 @@ async function startCamera(deviceId) {
   keepAwake();
   if (mode === 'off') {
     try { aimed = !!localStorage.getItem('puttCounter2'); } catch (e) {}
-    if (aimed) setMode('ready'); else { setupMsg = 'Tap the cup'; setMode('setup'); }
+    setupMsg = aimed ? 'Is the ring on the cup? Drag it to adjust, or tap the cup.' : 'Tap the cup';
+    setMode('setup');
   } else setMode(mode);
   if (!running) { running = true; requestAnimationFrame(step); }
 }
