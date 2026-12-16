@@ -70,6 +70,10 @@ label{display:grid;gap:2px;color:var(--dim);font-size:15px;font-weight:600}
 .check input{width:20px;height:20px;accent-color:var(--flag)}
 input[type=range]{width:100%;accent-color:var(--flag);height:32px}
 select{font:16px Barlow,system-ui,sans-serif;min-height:44px;border-radius:10px;background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:0 10px;max-width:100%}
+.setup{position:absolute;left:0;right:0;bottom:0;display:grid;justify-items:center;gap:8px;padding:28px 12px 12px;background:linear-gradient(transparent,rgba(0,0,0,.75))}
+.setup p{margin:0;font-weight:600;font-size:18px;text-align:center;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.setup .row{justify-content:center}
+.setup .sz{min-width:52px;font-size:22px;padding:0}
 details{margin-top:18px;background:var(--panel);border-radius:14px;padding:4px 16px 14px}
 summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
 ol{margin:6px 0 0;padding-left:22px;color:var(--dim);max-width:72ch}
@@ -116,6 +120,14 @@ ol li{margin-bottom:6px}
       <div class="stage" id="stage">
         <video id="v" playsinline muted autoplay></video>
         <canvas class="ov" id="ov"></canvas>
+        <div class="setup" id="setup" hidden>
+          <p id="setupMsg">Tap the cup</p>
+          <div class="row" id="setupBtns" hidden>
+            <button class="sz" id="smaller" aria-label="Smaller ring">−</button>
+            <button class="sz" id="bigger" aria-label="Bigger ring">+</button>
+            <button class="primary" id="go">Looks good, start</button>
+          </div>
+        </div>
         <div class="flash" id="flash"><b id="flashBig"></b><span id="flashSub"></span></div>
         <div class="empty" id="empty">
           <div class="cup"></div>
@@ -127,8 +139,7 @@ ol li{margin-bottom:6px}
   </div>
 
   <div class="row" style="margin-top:12px">
-    <button class="primary" id="go" disabled>Start counting</button>
-    <button id="moveHole" disabled>Move ring</button>
+    <button id="moveHole" disabled>Re-aim at cup</button>
     <button id="pause" disabled>Pause</button>
     <span class="sp"></span>
     <button class="made" id="addMade">+ Made</button>
@@ -137,21 +148,23 @@ ol li{margin-bottom:6px}
     <button id="reset">Reset</button>
   </div>
 
+  <details>
+  <summary>Fine-tune (optional)</summary>
   <div class="sliders">
-    <label>Hole size<input type="range" id="sR" min="0.008" max="0.12" step="0.001"></label>
     <label>Watch area around hole<input type="range" id="sW" min="2" max="8" step="0.1"></label>
     <label>Motion sensitivity<input type="range" id="sS" min="8" max="60" step="1"></label>
     <label>Camera<select id="cam"><option value="">Back camera</option></select></label>
     <label class="check"><input type="checkbox" id="dbg"> Show detected motion</label>
   </div>
+  </details>
 
   <details>
     <summary>How to set it up</summary>
     <ol>
       <li>Prop the phone a few feet behind where you putt from, a little raised if you can, aimed down the line so the cup and the wooden backstop are in view. Sideways works best.</li>
-      <li>Press <b>Start camera</b>, then tap or drag on the video to put the yellow ring on the cup. Use <b>Hole size</b> to match the ring to the cup. Zoom out the page if you need room.</li>
+      <li>Press <b>Start camera</b> and tap the cup on the screen. It finds the cup and draws a yellow ring around it. If the ring looks off, tap again or use <b>−</b> and <b>+</b>, then press <b>Looks good, start</b>.</li>
       <li>The dashed circle is the watch area. It only follows a ball that rolls into it from your side, so the ball coming back down the return chute is ignored.</li>
-      <li>Pick your distance, press <b>Start counting</b> and putt. A ball that drops into the ring is a make. One that runs past into the backstop, lips out or stops short is a miss.</li>
+      <li>Pick your distance and putt. A ball that drops into the ring is a make. One that runs past into the backstop, lips out or stops short is a miss.</li>
       <li>If it gets one wrong, press <b>Undo</b> and tap <b>+ Made</b> or <b>+ Missed</b>.</li>
       <li>Steady lighting helps. If it reacts to shadows or flicker, lower the sensitivity. If it misses fast putts, raise it. <b>Show detected motion</b> paints what it sees in red.</li>
     </ol>
@@ -235,7 +248,7 @@ async function startCamera(deviceId) {
   ['moveHole', 'pause'].forEach(id => $(id).disabled = false);
   listCameras();
   keepAwake();
-  if (mode === 'off') setMode('setup'); else setMode(mode);
+  if (mode === 'off') { try { aimed = !!localStorage.getItem('puttCounter2'); } catch (e) {} setupMsg = aimed ? 'Is the ring still on the cup? Tap the cup to move it.' : 'Tap the cup'; setMode('setup'); } else setMode(mode);
   if (!running) { running = true; requestAnimationFrame(step); }
 }
 async function listCameras() {
@@ -282,12 +295,12 @@ const toNorm = (gx, gy) => ({x: (G.ox + gx / G.k) / G.vw, y: (G.oy + gy / G.k) /
 function setStatus(text, cls) { $('status').textContent = text; $('chip').className = 'chip ' + (cls || ''); }
 function setMode(m) {
   mode = m; track = null;
-  if (m === 'setup') setStatus('Drag the ring onto the cup', '');
+  if (m === 'setup') setStatus('Aiming', '');
+  $('setup').hidden = m !== 'setup';
+  if (m === 'setup') { $('setupMsg').textContent = setupMsg || 'Tap the cup'; $('setupBtns').hidden = !aimed; }
   if (m === 'watch') { setStatus('Watching', 'live'); cooldownUntil = performance.now() + 600; }
   if (m === 'paused') setStatus('Paused', '');
   $('pause').textContent = m === 'paused' ? 'Resume' : 'Pause';
-  $('go').textContent = m === 'watch' ? 'Counting' : 'Start counting';
-  $('go').disabled = m === 'watch' || !stream;
 }
 
 /* ---------- tracking ---------- */
@@ -371,7 +384,7 @@ function draw() {
   const dpr = window.devicePixelRatio || 1, cw = ov.clientWidth, ch = ov.clientHeight;
   if (ov.width !== Math.round(cw * dpr) || ov.height !== Math.round(ch * dpr)) { ov.width = Math.round(cw * dpr); ov.height = Math.round(ch * dpr); }
   const ctx = octx; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, cw, ch);
-  if (mode === 'off') return;
+  if (mode === 'off' || (mode === 'setup' && !aimed)) return;
   const hx = hole.x * cw, hy = hole.y * ch, r = settings.r * cw;
   if (settings.debug && debugPts.length) {
     ctx.fillStyle = 'rgba(255,90,80,.85)';
@@ -382,12 +395,6 @@ function draw() {
   ctx.beginPath(); ctx.arc(hx, hy, r * settings.watch, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
   ctx.lineWidth = 3; ctx.strokeStyle = '#ffd23f';
   ctx.beginPath(); ctx.arc(hx, hy, r, 0, Math.PI * 2); ctx.stroke();
-  if (mode === 'setup') {
-    ctx.font = '600 15px Barlow, system-ui, sans-serif'; ctx.textAlign = 'center';
-    const label = 'Drag onto the cup', tw = ctx.measureText(label).width + 20, ty = Math.max(30, hy - r * settings.watch - 12);
-    ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(hx - tw / 2, ty - 20, tw, 28);
-    ctx.fillStyle = '#fff'; ctx.fillText(label, hx, ty);
-  }
   const trail = track ? track.pts.map(p => toNorm(p.gx, p.gy)) : lastTrail;
   if (trail && trail.length > 1) {
     ctx.strokeStyle = track ? '#ffd23f' : 'rgba(255,210,63,.55)'; ctx.lineWidth = 3; ctx.lineJoin = ctx.lineCap = 'round';
@@ -398,21 +405,66 @@ function draw() {
 }
 
 /* ---------- controls ---------- */
-let dragging = false;
-function placeHole(e) {
+let aimed = false, setupMsg = '';
+// Find the dark cup around where the person tapped and fit the ring to its width.
+function autoSize() {
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw) return false;
+  const half = Math.round(vw * 0.09), cx = hole.x * vw, cy = hole.y * vh;
+  const sx = Math.max(0, Math.round(cx - half)), sy = Math.max(0, Math.round(cy - half));
+  const w = Math.min(vw - sx, 2 * half), h = Math.min(vh - sy, 2 * half);
+  const S = Math.min(180, w), k = S / w, Sh = Math.max(1, Math.round(h * k));
+  const c = document.createElement('canvas'); c.width = S; c.height = Sh;
+  const x = c.getContext('2d', {willReadFrequently: true});
+  x.drawImage(video, sx, sy, w, h, 0, 0, S, Sh);
+  const d = x.getImageData(0, 0, S, Sh).data, N = S * Sh, g = new Float32Array(N);
+  for (let i = 0, j = 0; i < N; i++, j += 4) g[i] = d[j] * .3 + d[j + 1] * .59 + d[j + 2] * .11;
+  const tx = (cx - sx) * k, ty = (cy - sy) * k, rr = Math.max(3, S * 0.1);
+  let seed = -1, sv = 1e9;
+  for (let y = Math.max(0, ty - rr | 0); y < Math.min(Sh, ty + rr); y++)
+    for (let xx = Math.max(0, tx - rr | 0); xx < Math.min(S, tx + rr); xx++)
+      if ((xx - tx) ** 2 + (y - ty) ** 2 <= rr * rr && g[y * S + xx] < sv) { sv = g[y * S + xx]; seed = y * S + xx; }
+  if (seed < 0) return false;
+  const med = Float32Array.from(g).sort()[N >> 1];
+  if (med - sv < 22) return false;
+  const thr = sv + (med - sv) * 0.5, seen = new Uint8Array(N), st = [seed];
+  seen[seed] = 1;
+  let n = 0, mx = S, Mx = 0, ax = 0, ay = 0;
+  while (st.length) {
+    const i = st.pop(), px = i % S, py = (i / S) | 0;
+    n++; ax += px; ay += py; if (px < mx) mx = px; if (px > Mx) Mx = px;
+    if (n > N * 0.3) return false;
+    for (const q of [i - 1, i + 1, i - S, i + S]) {
+      if (q < 0 || q >= N || seen[q]) continue;
+      if ((q === i - 1 && px === 0) || (q === i + 1 && px === S - 1)) continue;
+      seen[q] = 1; if (g[q] < thr) st.push(q);
+    }
+  }
+  if (n < 6) return false;
+  const r = (Mx - mx + 1) / k / 2 / vw;
+  if (r < 0.004 || r > 0.12) return false;
+  hole = {x: (sx + (ax / n + .5) / k) / vw, y: (sy + (ay / n + .5) / k) / vh};
+  settings.r = r;
+  return true;
+}
+function tapCup(e) {
+  if (mode !== 'setup') return;
   const b = ov.getBoundingClientRect();
   hole = {x: Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)), y: Math.min(1, Math.max(0, (e.clientY - b.top) / b.height))};
-  lastTrail = null; rebuild(); save();
+  const found = autoSize();
+  aimed = true; lastTrail = null; rebuild(); save();
+  setupMsg = found ? 'Found it. Is the ring on the cup?' : 'Ring placed. Use − and + to fit it to the cup.';
+  setMode('setup');
 }
-ov.addEventListener('pointerdown', e => { if (mode !== 'setup') return; dragging = true; ov.setPointerCapture(e.pointerId); placeHole(e); });
-ov.addEventListener('pointermove', e => { if (dragging) placeHole(e); });
-ov.addEventListener('pointerup', () => dragging = false);
-ov.addEventListener('pointercancel', () => dragging = false);
+ov.addEventListener('pointerup', tapCup);
+const resize = f => { settings.r = Math.min(0.12, Math.max(0.004, settings.r * f)); rebuild(); save(); };
+$('smaller').addEventListener('click', () => resize(1 / 1.12));
+$('bigger').addEventListener('click', () => resize(1.12));
 
 $('startCam').addEventListener('click', () => startCamera());
 $('cam').addEventListener('change', e => startCamera(e.target.value));
 $('go').addEventListener('click', () => setMode('watch'));
-$('moveHole').addEventListener('click', () => setMode('setup'));
+$('moveHole').addEventListener('click', () => { setupMsg = 'Tap the cup'; aimed = false; setMode('setup'); });
 $('pause').addEventListener('click', () => setMode(mode === 'paused' ? 'watch' : 'paused'));
 $('addMade').addEventListener('click', () => record(true, 'Added by hand'));
 $('addMiss').addEventListener('click', () => record(false, 'Added by hand'));
@@ -440,7 +492,7 @@ const bind = (id, key) => {
     rebuild(); save();
   });
 };
-bind('sR', 'r'); bind('sW', 'watch'); bind('sS', 'sens'); bind('dbg', 'debug');
+bind('sW', 'watch'); bind('sS', 'sens'); bind('dbg', 'debug');
 
 if (!navigator.mediaDevices?.getUserMedia) {
   $('empty').querySelector('p').textContent = 'This browser cannot reach a camera here. Open the link in Safari or Chrome.';
