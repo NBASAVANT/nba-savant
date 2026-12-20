@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Root Sheet</title>
+<title>Fantasy Football Tracker</title>
 <meta name="claude:search" content="A live fantasy football rooting guide for people in several leagues at once, styled like a dark fantasy app. The top shows every one of your matchup scores with win chances. Below, two ranked lists show which players you need to have big games and which you need to have bad games, weighing every league together, and they re-rank live as games go on. Matchups can come from Sleeper, ESPN, or screenshots.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap">
@@ -24,7 +24,7 @@ button{cursor:pointer}
 <style>
 .top{position:sticky;top:0;z-index:6;background:#0b0e13ee;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .top .wrap{display:flex;align-items:center;gap:10px;padding-block:10px}
-.logo{font-family:Poppins;font-weight:800;font-size:20px}
+.logo{font-family:Poppins;font-weight:800;font-size:16px;line-height:1.1;flex:none}
 .logo b{color:var(--for)}
 .stat{flex:1;font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}
 .dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--mute)}
@@ -43,7 +43,7 @@ button{cursor:pointer}
 </style>
 <header class="top">
   <div class="wrap">
-    <div class="logo">Root<b>Sheet</b></div>
+    <div class="logo">Fantasy Football <b>Tracker</b></div>
     <div class="stat" id="stat"><span class="dot"></span><span>Loading</span></div>
     <button class="ib" id="refresh" aria-label="Refresh now">↻</button>
   </div>
