@@ -347,13 +347,14 @@ function compute(){
   }
   S.P = P;
   for (const g of S.games) {
-    const push = (T, O) => { let v = 0; for (const p of Object.values(P)) if (p.team === T && p.pos !== 'DEF') v += p.s; return v - (P['DEF:' + O]?.s || 0); };
+    const push = (T, O) => { let v = 0; for (const p of Object.values(P)) if (p.team === T && p.pos !== 'DEF') v += p.s; return v - DEFW * (P['DEF:' + O]?.s || 0); };
     g.a = push(g.away.abbr, g.home.abbr); g.b = push(g.home.abbr, g.away.abbr);
     g.players = Object.values(P).filter(p => p.team === g.away.abbr || p.team === g.home.abbr);
   }
 }
 // Every player still to play, with one net number: + means you need a big game, - a bad one.
 // A defense also counts against the offense it faces.
+const DEFW = .3;   // one offensive player's big day costs a defense far fewer points than he scores
 function ranked(){
   const rows = [];
   for (const p of Object.values(S.P)) {
@@ -361,67 +362,99 @@ function ranked(){
     const g = S.gb[p.team];
     const oppT = g ? (g.away.abbr === p.team ? g.home.abbr : g.away.abbr) : null;
     const d = p.pos !== 'DEF' && oppT ? S.P['DEF:' + oppT] : null;
-    const ent = [...p.ent, ...(d ? d.ent.map(e => ({L:e.L, sg:-e.sg, via:oppT})) : [])];
+    const ent = [...p.ent, ...(d ? d.ent.map(e => ({L:e.L, sg:-e.sg * DEFW, via:oppT})) : [])];
     const net = ent.reduce((a, e) => a + e.sg * e.L.imp, 0);
     if (Math.abs(net) < 1e-5) continue;
-    rows.push({p, g, ent, net, mixed:new Set(ent.map(e => e.sg)).size > 1});
+    rows.push({p, g, ent, net, mixed:new Set(ent.map(e => Math.sign(e.sg))).size > 1});
   }
   return rows;
 }
 
-/* ---------- screenshots (read by Claude, inside claude.ai only) ---------- */
+/* ---------- screenshots: read by Claude (inside claude.ai) or by this site's /api/read-shot ---------- */
 let sampleFn = null;
+const SRV = {checked:false, ok:false, pass:false};
 const str = v => typeof v === 'string' ? v.trim() : '';
 const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
 const POSOK = v => { const p = str(v).toUpperCase().replace('D/ST', 'DEF').replace('DST', 'DEF'); return ['QB','RB','WR','TE','K','DEF'].includes(p) ? p : 'WR'; };
 const abbr = v => fixTeam(str(v).toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3));
+const canShot = () => !!sampleFn || SRV.ok;
 function shotPrompt(){
   const hint = cfg.myName ? `the team named or owned by "${cfg.myName}" (if no match, the left or top team)` : 'usually the left or top team';
   return `Read this fantasy football matchup screenshot (Sleeper, ESPN, Yahoo or similar). Return only JSON, no other text, shaped like:
-{"league":"league name","platform":"Sleeper|ESPN|Yahoo|Other","stage":"regular|playoffs|championship|consolation","me":{"team":"team name","score":0,"starters":[{"name":"full player name","pos":"QB|RB|WR|TE|K|DEF","nfl":"NFL team abbreviation","pts":0,"proj":0,"state":"pre|in|post|bye","opp_nfl":"opponent abbreviation","q":0,"clock":"m:ss"}]},"opp":{same shape}}
+{"league":"league name","platform":"Sleeper|ESPN|Yahoo|Other","scoring":"ppr|half|std|unknown","stage":"regular|playoffs|championship|consolation","me":{"team":"team name","score":0,"starters":[{"name":"full player name","pos":"QB|RB|WR|TE|K|DEF","nfl":"NFL team abbreviation","pts":0,"proj":0,"state":"pre|in|post|bye","opp_nfl":"opponent abbreviation","q":0,"clock":"m:ss"}]},"opp":{same shape}}
 Rules: list starters only, never bench or IR. "me" is ${hint}. pts is points scored so far (0 if not played). proj is the projected points shown for that player (0 if none). state: pre if the game has not started, in if it is being played, post if final, bye if no game. q and clock only for games in progress; halftime is q 2, clock "0:00". Use standard NFL abbreviations such as WAS, JAX, LAR, LV, LAC. If the league name is not shown, write the app name and the two team names. Use only what the screenshot shows.`;
 }
+async function checkServer(){
+  if (SRV.checked || !/^https?:$/.test(location.protocol)) return;
+  SRV.checked = true;
+  try { const r = await fetch('/api/read-shot', {cache:'no-store'}); if (r.ok && (r.headers.get('content-type') || '').includes('json')) { const d = await r.json(); SRV.ok = true; SRV.ready = !!d.configured; SRV.pass = !!d.passcode; } } catch {}
+}
+async function shrink(file){
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, 1800 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  const url = c.toDataURL('image/jpeg', .86);
+  return url.slice(url.indexOf(',') + 1);
+}
+const parseJSON = t => { t = String(t || ''); const i = t.indexOf('{'), j = t.lastIndexOf('}'); return JSON.parse(t.slice(i, j + 1)); };
 async function readShot(file){
   let v;
-  try { v = await sampleFn.json(shotPrompt(), {images:[file], modelTier:'complex'}); }
-  catch (e) {
-    if (e && e.code === 'not_granted') throw new Error('Screenshot reading was not allowed');
-    const r = await sampleFn(shotPrompt(), {images:[file], modelTier:'complex'});
-    const t = r.text || '', i = t.indexOf('{'), j = t.lastIndexOf('}');
-    v = JSON.parse(t.slice(i, j + 1));
+  if (sampleFn) {
+    try { v = await sampleFn.json(shotPrompt(), {images:[file], modelTier:'complex'}); }
+    catch (e) {
+      if (e && e.code === 'not_granted') throw new Error('Screenshot reading was not allowed');
+      v = parseJSON((await sampleFn(shotPrompt(), {images:[file], modelTier:'complex'})).text);
+    }
+  } else {
+    if (!SRV.ready) throw new Error('Screenshot reading is not set up on this site yet');
+    const r = await fetch('/api/read-shot', {method:'POST', headers:{'content-type':'application/json', 'x-pass':cfg.pass || ''}, body:JSON.stringify({image:await shrink(file), media:'image/jpeg', me:cfg.myName || ''})});
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || 'could not read it');
+    v = parseJSON(d.text);
   }
   const side = s => {
     const starters = (Array.isArray(s?.starters) ? s.starters : []).slice(0, 25).map(p => ({
-      name:str(p?.name) || 'Player', pos:POSOK(p?.pos), team:abbr(p?.nfl), live:num(p?.pts), proj:num(p?.proj), projFinal:true,
+      name:str(p?.name) || 'Player', pos:POSOK(p?.pos), team:abbr(p?.nfl), live:num(p?.pts), shotPts:num(p?.pts), proj:num(p?.proj), projFinal:true,
       gs:{state:['pre','in','post','bye'].includes(p?.state) ? p.state : 'pre', opp:abbr(p?.opp_nfl), q:num(p?.q), clock:str(p?.clock).slice(0, 5)}
     }));
     const sum = starters.reduce((a, p) => a + p.live, 0), sc = num(s?.score);
-    return {name:str(s?.team) || 'Team', base:sc > sum + .05 ? sc - sum : 0, starters};
+    return {name:str(s?.team) || 'Team', base:0, starters, shotScore:sc, shotSum:sum};
   };
   const stage = str(v?.stage).toLowerCase();
   const tag = stage === 'championship' ? 'Championship' : stage === 'playoffs' ? 'Playoffs' : stage === 'consolation' ? 'Consolation' : null;
+  const sco = str(v?.scoring).toLowerCase();
   const me = side(v?.me), opp = side(v?.opp);
   if (!me.starters.length || !opp.starters.length) throw new Error('Could not find both lineups in that screenshot');
-  return {league:str(v?.league) || 'League', platform:str(v?.platform) || 'Screenshot', tag, me, opp, at:Date.now()};
+  return {league:str(v?.league) || 'League', platform:str(v?.platform) || 'Screenshot', scoring:['ppr','half','std'].includes(sco) ? sco : 'ppr', tag, me, opp, at:Date.now()};
 }
 async function addShots(files){
-  if (!sampleFn || !files.length) return;
+  if (!canShot() || !files.length) return;
   S.work = ''; S.errors = [];
   let i = 0;
   for (const f of files) {
     i++; S.work = `Reading screenshot ${i} of ${files.length}…`; render();
     try {
       const r = await readShot(f);
+      const old = (cfg.shots || []).find(x => norm(x.league) === norm(r.league));
+      if (old && old.scoringSet) { r.scoring = old.scoring; r.scoringSet = true; }
       cfg.shots = (cfg.shots || []).filter(x => norm(x.league) !== norm(r.league));
       cfg.shots.push(r);
       saveCfg();
     } catch (e) { S.errors.push(`Screenshot ${i}: ${e.message || 'could not read it'}`); }
   }
-  S.work = ''; cfg.sample = false; saveCfg(); S.tab = 'root'; refresh();
+  S.work = ''; cfg.sample = false; saveCfg(); S.tab = 'root'; S.open = null; refresh();
+}
+// Screenshot leagues frozen at the moment they were taken (used when live NFL stats can't be reached).
+function shotLeaguesStatic(){
+  return cfg.shots.map(x => {
+    const side = s => ({name:s.name, base:Math.max(0, (s.shotScore || 0) - (s.shotSum || 0)), starters:s.starters.map(p => ({...p, live:p.shotPts ?? p.live}))});
+    return {key:'p:' + norm(x.league), platform:x.platform, name:x.league, tag:x.tag, me:side(x.me), opp:side(x.opp), shot:true};
+  });
 }
 function useShots(reason){
   S.sample = false; S.mode = 'shots'; S.reason = reason || ''; S.week = null;
-  S.leagues = cfg.shots.map(x => ({key:'p:' + norm(x.league), platform:x.platform, name:x.league, tag:x.tag, me:x.me, opp:x.opp}));
+  S.leagues = shotLeaguesStatic();
   const games = {};
   for (const x of [...cfg.shots].sort((a, b) => a.at - b.at)) for (const p of [...x.me.starters, ...x.opp.starters]) {
     const gs = p.gs || {}; if (!p.team || gs.state === 'bye') continue;
@@ -432,6 +465,72 @@ function useShots(reason){
   }
   S.games = Object.values(games).filter(g => g.away.abbr !== '?' || g.home.abbr !== '?');
   S.updated = new Date(Math.max(...cfg.shots.map(x => x.at)));
+}
+
+/* ---------- live points for screenshot leagues, from ESPN's public box scores ---------- */
+const boxCache = {};   // finished games never change
+async function loadBox(g){
+  if (boxCache[g.id]) return boxCache[g.id];
+  const d = await getJSON('https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=' + g.id);
+  const P = {}, T = {};
+  for (const t of d.boxscore?.players || []) {
+    const team = fixTeam(t.team?.abbreviation);
+    const tt = (T[team] ??= {sacks:0, ints:0, tds:0, fumLost:0});
+    for (const cat of t.statistics || []) {
+      const keys = cat.keys || [];
+      for (const a of cat.athletes || []) {
+        const v = {}; keys.forEach((k, i) => v[k] = a.stats?.[i]);
+        const n = norm(a.athlete?.displayName) + '|' + team;
+        const s = (P[n] ??= {});
+        const N = k => num(v[k]);
+        if (cat.name === 'passing') { s.py = N('passingYards'); s.ptd = N('passingTouchdowns'); s.int = N('interceptions'); }
+        if (cat.name === 'rushing') { s.ry = N('rushingYards'); s.rtd = N('rushingTouchdowns'); }
+        if (cat.name === 'receiving') { s.rec = N('receptions'); s.rcy = N('receivingYards'); s.rctd = N('receivingTouchdowns'); }
+        if (cat.name === 'fumbles') { s.fl = N('fumblesLost'); tt.fumLost += N('fumblesLost'); }
+        if (cat.name === 'kickReturns') s.krtd = N('kickReturnTouchdowns');
+        if (cat.name === 'puntReturns') s.prtd = N('puntReturnTouchdowns');
+        if (cat.name === 'kicking') { const [fm, fa] = String(v['fieldGoalsMade/fieldGoalAttempts'] || '0/0').split('/').map(num); const [xm, xa] = String(v['extraPointsMade/extraPointAttempts'] || '0/0').split('/').map(num); s.k = {fm, fa, xm, xa, long:N('longFieldGoalMade')}; }
+        if (cat.name === 'defensive') { tt.sacks += N('sacks'); tt.tds += N('defensiveTouchdowns'); }
+        if (cat.name === 'interceptions') { tt.ints += N('interceptions'); }
+        if (cat.name === 'kickReturns' || cat.name === 'puntReturns') tt.tds += N('kickReturnTouchdowns') + N('puntReturnTouchdowns');
+      }
+    }
+  }
+  const out = {P, T, score:{[g.away.abbr]:g.away.score, [g.home.abbr]:g.home.score}, opp:{[g.away.abbr]:g.home.abbr, [g.home.abbr]:g.away.abbr}};
+  if (g.state === 'post') boxCache[g.id] = out;
+  return out;
+}
+function fantasyPts(s, rec){
+  let p = (s.py || 0) * .04 + (s.ptd || 0) * 4 - (s.int || 0) * 2 + (s.ry || 0) * .1 + (s.rtd || 0) * 6
+    + (s.rec || 0) * rec + (s.rcy || 0) * .1 + (s.rctd || 0) * 6 - (s.fl || 0) * 2 + ((s.krtd || 0) + (s.prtd || 0)) * 6;
+  if (s.k) p += s.k.fm * 3 + (s.k.long >= 50 ? 2 : s.k.long >= 40 ? 1 : 0) - (s.k.fa - s.k.fm) + s.k.xm - (s.k.xa - s.k.xm);
+  return p;
+}
+function defPts(box, team){
+  const t = box.T[team] || {}, o = box.opp[team], allowed = num(box.score[o]), ot = box.T[o] || {};
+  const pa = allowed === 0 ? 10 : allowed <= 6 ? 7 : allowed <= 13 ? 4 : allowed <= 20 ? 1 : allowed <= 27 ? 0 : allowed <= 34 ? -1 : -4;
+  return pa + (t.sacks || 0) + (t.ints || 0) * 2 + (ot.fumLost || 0) * 2 + (t.tds || 0) * 6;
+}
+async function shotLeaguesLive(games){
+  const byTeam = {}; games.forEach(g => { byTeam[g.away.abbr] = g; byTeam[g.home.abbr] = g; });
+  const teams = new Set(cfg.shots.flatMap(x => [...x.me.starters, ...x.opp.starters].map(p => p.team)));
+  const need = [...new Set([...teams].map(t => byTeam[t]).filter(g => g && g.state !== 'pre'))];
+  const boxes = {};
+  await Promise.all(need.map(async g => { try { const b = await loadBox(g); boxes[g.away.abbr] = b; boxes[g.home.abbr] = b; } catch {} }));
+  return cfg.shots.map(x => {
+    const rec = x.scoring === 'std' ? 0 : x.scoring === 'half' ? .5 : 1;
+    const side = s => ({name:s.name, base:0, starters:s.starters.map(p => {
+      const g = byTeam[p.team], b = boxes[p.team];
+      let live = p.shotPts ?? p.live;
+      if (g && g.state === 'pre') live = 0;
+      else if (b) {
+        if (p.pos === 'DEF') live = defPts(b, p.team);
+        else { const st = b.P[norm(p.name) + '|' + p.team]; live = st ? fantasyPts(st, rec) : 0; }
+      }
+      return {...p, live};
+    })});
+    return {key:'p:' + norm(x.league), platform:x.platform, name:x.league, tag:x.tag, me:side(x.me), opp:side(x.opp), shot:true};
+  });
 }
 
 /* ---------- render ---------- */
@@ -500,10 +599,10 @@ function viewMatchup(L){
     <p class="foot">Tags under a player show your other leagues he is in: + on your team, − on your opponent's.</p>`;
 }
 function banner(){
-  const shotBtn = sampleFn ? `<button class="btn sm" data-shot="1">${S.mode === 'shots' ? 'Update screenshots' : 'Add screenshots'}</button>` : '';
+  const shotBtn = canShot() ? `<button class="btn sm" data-shot="1">${(cfg.shots || []).length ? 'Add or update screenshots' : 'Add screenshots'}</button>` : '';
   const work = S.work ? `<div class="work">${esc(S.work)}</div>` : '';
   const errs = S.errors.length ? `<div class="err" style="margin-top:6px">${S.errors.map(esc).join('<br>')}</div>` : '';
-  if (S.sample) return `<div class="banner"><span>Sample week with made-up players. ${sampleFn ? 'Add a screenshot of each matchup to see yours.' : esc(S.reason)}</span>${shotBtn}<button class="btn sm ghost" data-tab="setup">Setup</button></div>${work}${errs}`;
+  if (S.sample) return `<div class="banner"><span>Sample week with made-up players. ${canShot() ? 'Add a screenshot of each matchup, or connect Sleeper or ESPN in Setup.' : esc(S.reason)}</span>${shotBtn}<button class="btn sm ghost" data-tab="setup">Setup</button></div>${work}${errs}`;
   if (S.mode === 'shots') return `<div class="banner"><span>From your screenshots, last one at ${S.updated ? S.updated.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}) : ''}. Scores move when you add fresh ones.${S.reason ? ' ' + esc(S.reason) : ''}</span>${shotBtn}</div>${work}${errs}`;
   return work + errs;
 }
@@ -536,18 +635,23 @@ function viewSetup(){
   const et = S.espnTeams;
   const ls = S.leagues.filter(L => !L.idle);
   return `${banner()}<div class="grid" style="margin-top:14px">
-  ${sampleFn ? `<section class="card form"><h3 class="h">Screenshots</h3>
-    <p class="help">Take a screenshot of each league's matchup screen showing both starting lineups. Claude reads them and fills in the lists. Add fresh ones during games to update the scores.</p>
+  ${canShot() ? `<section class="card form"><h3 class="h">Screenshots</h3>
+    <p class="help">Take a screenshot of each league's matchup screen showing both starting lineups. Claude reads them once${sampleFn ? '' : ', then points update live from NFL box scores as games go on'}. Add a new one when a lineup changes.</p>
+    ${!sampleFn && !SRV.ready ? `<p class="err">Screenshot reading isn't switched on for this site yet. It needs an Anthropic API key added in Cloudflare.</p>` : ''}
     <label>Your name or team name (helps pick your side)<input id="myName" value="${esc(cfg.myName)}" placeholder="for example, Joe"></label>
+    ${!sampleFn && SRV.pass ? `<label>Passcode<input id="passIn" type="password" autocomplete="off" value="${esc(cfg.pass || '')}"></label>` : ''}
     <button class="btn" data-shot="1">Add screenshots</button>
-    ${(cfg.shots || []).length ? `${cfg.shots.map((x, i) => `<div class="lrow"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(x.league)}</b><button class="btn sm ghost" data-rmshot="${i}">Remove</button></div><span class="help">${esc(x.me.name)} vs ${esc(x.opp.name)} · read at ${new Date(x.at).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'})}</span></div>`).join('')}<button class="btn ghost sm" data-clearshots="1">Clear all screenshots</button>` : ''}
+    ${(cfg.shots || []).length ? `${cfg.shots.map((x, i) => `<div class="lrow"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(x.league)}</b><button class="btn sm ghost" data-rmshot="${i}">Remove</button></div><span class="help">${esc(x.me.name)} vs ${esc(x.opp.name)} · read at ${new Date(x.at).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'})}</span>
+      <label>Scoring<select data-scoring="${i}">${[['ppr','PPR'],['half','Half PPR'],['std','Standard']].map(([v, t]) => `<option value="${v}"${x.scoring === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>`).join('')}
+      <p class="help">Live points for screenshot leagues use common scoring rules, so they can be a little off from your league's custom settings.</p>
+      <button class="btn ghost sm" data-clearshots="1">Clear all screenshots</button>` : ''}
   </section>` : ''}
   ${ls.length ? `<section class="card form"><h3 class="h">How much each league matters</h3>
     ${ls.map(L => `<div class="lrow"><b>${esc(L.name)}${L.tag ? ` <span class="tag${L.tag === 'Consolation' ? ' c' : ''}">${esc(L.tag.toUpperCase())}</span>` : ''}</b><div class="seg" role="group" aria-label="Stakes for ${esc(L.name)}">${[[.5, 'Low'], [1, 'Normal'], [2, 'High']].map(([v, t]) => `<button data-stake="${esc(L.key)}" data-v="${v}" aria-pressed="${L.stakes === v}">${t}</button>`).join('')}</div></div>`).join('')}
     <p class="help">Playoff games already count double and consolation games half.</p></section>` : ''}
   <section class="card form"><h3 class="h">Sleeper (live)</h3>
     <form id="fSleeper" class="form"><label>Sleeper username<input id="sleeperUser" autocomplete="username" autocapitalize="off" spellcheck="false" value="${esc(cfg.sleeper)}" placeholder="your Sleeper username"></label><button class="btn" type="submit">Save and load</button></form>
-    <p class="help">Live Sleeper and ESPN data only works when the app runs on your own site (the Cloudflare copy). Inside Claude, use screenshots.</p></section>
+    <p class="help">Live Sleeper and ESPN data only works on your own site, not inside Claude.</p></section>
   <section class="card form"><h3 class="h">ESPN (live)</h3>
     ${cfg.espn.map((c, i) => `<div class="lrow"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${esc(et[c.id]?.name || 'League ' + c.id)}</b><button class="btn sm ghost" data-rm="${i}">Remove</button></div>
       ${et[c.id]?.teams?.length ? `<label>Your team<select data-team="${i}"><option value="">Choose your team</option>${et[c.id].teams.map(t => `<option value="${esc(t.id)}"${String(t.id) === String(c.teamId) ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>` : ''}</div>`).join('')}
@@ -576,8 +680,7 @@ async function refresh(){
   clearTimeout(timer);
   const hasLive = cfg.sleeper || cfg.espn.length, hasShots = (cfg.shots || []).length;
   if (cfg.sample || (!hasLive && !hasShots)) { useSample(cfg.sample ? '' : 'Connect your leagues in Setup to see your real week.'); render(); return; }
-  if (!hasLive) { useShots(); render(); return; }
-  S.loading = true; S.errors = []; render();
+  S.loading = true; S.errors = S.errors.filter(e => e.startsWith('Screenshot')); render();
   let st = null;
   try { st = await getJSON('https://api.sleeper.app/v1/state/nfl'); } catch {}
   const now = new Date();
@@ -585,20 +688,23 @@ async function refresh(){
   S.week = st ? (st.week || st.display_week || null) : null;
   const stype = st?.season_type === 'post' ? 3 : 2;
   const [games, sl, es] = await Promise.all([
-    loadGames(S.season, S.week, stype).catch(e => { S.errors.push('NFL scores: ' + e.message); return []; }),
+    loadGames(S.season, S.week, stype).catch(e => { if (hasLive) S.errors.push('NFL scores: ' + e.message); return []; }),
     cfg.sleeper ? loadSleeper(cfg.sleeper, S.season, S.week || 1).catch(e => { S.errors.push('Sleeper: ' + e.message); return []; }) : [],
     Promise.all(cfg.espn.map(c => loadEspn(c, S.season, S.week).catch(e => { S.errors.push(`ESPN ${c.id}: ${e.message}`); return null; })))
   ]);
-  const leagues = [...sl, ...es.filter(Boolean)];
-  S.loading = false;
-  if (!games.length && !leagues.length) {
-    if (hasShots) useShots('Live data cannot be reached here.');
-    else useSample('Live data cannot be reached here. It works once the app runs on your own site.');
-  } else {
-    S.sample = false; S.mode = 'live'; S.reason = ''; S.games = games; S.leagues = leagues; S.updated = new Date();
+  let leagues = [...sl, ...es.filter(Boolean)];
+  if (!games.length) {
+    S.loading = false;
+    if (hasShots && !leagues.length) useShots(hasLive ? 'Live data cannot be reached here.' : '');
+    else if (!leagues.length) useSample('Live data cannot be reached here. It works once the app runs on your own site.');
+    else { S.sample = false; S.mode = 'live'; S.reason = ''; S.games = []; S.leagues = [...leagues, ...(hasShots ? shotLeaguesStatic() : [])]; S.updated = new Date(); }
+    render(); return;
   }
+  if (hasShots) leagues = [...leagues, ...await shotLeaguesLive(games).catch(() => shotLeaguesStatic())];
+  S.loading = false;
+  S.sample = false; S.mode = 'live'; S.reason = ''; S.games = games; S.leagues = leagues; S.updated = new Date();
   render();
-  if (S.mode === 'live') timer = setTimeout(refresh, S.games.some(g => g.state === 'in') ? 45e3 : 5 * 60e3);
+  timer = setTimeout(refresh, S.games.some(g => g.state === 'in') ? 45e3 : 5 * 60e3);
 }
 /* ---------- sample week (made up) ---------- */
 function useSample(reason){
@@ -648,6 +754,8 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   if (e.target.id === 'shotIn') { const f = [...e.target.files]; e.target.value = ''; addShots(f); return; }
   if (e.target.id === 'myName') { cfg.myName = e.target.value.trim(); saveCfg(); return; }
+  if (e.target.id === 'passIn') { cfg.pass = e.target.value; saveCfg(); return; }
+  if (e.target.dataset.scoring != null) { const x = cfg.shots[+e.target.dataset.scoring]; if (x) { x.scoring = e.target.value; x.scoringSet = true; saveCfg(); refresh(); } return; }
   const s = e.target.closest('select[data-team]'); if (!s) return;
   cfg.espn[+s.dataset.team].teamId = s.value; saveCfg(); refresh();
 });
@@ -664,6 +772,7 @@ document.addEventListener('submit', e => {
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.mode === 'live' && S.updated && Date.now() - S.updated > 30e3) refresh(); });
 
+checkServer().then(() => { if (SRV.ok) render(); });
 (async () => { try { const s = await window.claude?.use?.('sample'); if (s && (await s.limits?.())?.images !== false) { sampleFn = s; render(); } } catch {} })();
 const start = d => { if (d && d.tab && TABS.some(t => t[0] === d.tab)) S.tab = d.tab; if (d && d.open) S.open = d.open; refresh(); };
 window.claude?.hot?.snapshot?.(() => ({tab:S.tab, open:S.open}));
