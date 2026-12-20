@@ -377,7 +377,7 @@ const str = v => typeof v === 'string' ? v.trim() : '';
 const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
 const POSOK = v => { const p = str(v).toUpperCase().replace('D/ST', 'DEF').replace('DST', 'DEF'); return ['QB','RB','WR','TE','K','DEF'].includes(p) ? p : 'WR'; };
 const abbr = v => fixTeam(str(v).toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3));
-const canShot = () => !!sampleFn || SRV.ok;
+const canShot = () => !!sampleFn || !!SRV.ready;
 function shotPrompt(){
   const hint = cfg.myName ? `the team named or owned by "${cfg.myName}" (if no match, the left or top team)` : 'usually the left or top team';
   return `Read this fantasy football matchup screenshot (Sleeper, ESPN, Yahoo or similar). Return only JSON, no other text, shaped like:
