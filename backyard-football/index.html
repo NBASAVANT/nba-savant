@@ -440,7 +440,7 @@ function step(dt){
   if(ball.st==='held'&&ball.int)ball.t=(ball.t||0)+dt;
   if(ball.st==='fum'){bounce(dt);if(phase!=='live')return}
   t+=dt;const o=G.poss,F=f(o),qb=P[0],D=P.filter(p=>p.t!==o);let H=ball.st==='held'?ball.by:null;
-  const pocket=()=>H===qb&&(qb.y-G.los)*F<0,need=(o===0||net?lv().count:5)*.8,rushing=t>=need||!pocket()||trying()&&H===qb&&(hyp(qb.x-C,0)>2||(G.los-qb.y)*F<2.6); // on a try nobody lets the quarterback stroll in
+  const pocket=()=>H===qb&&!ball.fum&&(qb.y-G.los)*F<0,need=(o===0||net?lv().count:5)*.8,rushing=t>=need||!pocket()||trying()&&H===qb&&(hyp(qb.x-C,0)>2||(G.los-qb.y)*F<2.6); // on a try nobody lets the quarterback stroll in
   if(t<need)cnt=1+Math.floor(t/.8);
   if(inp.tap){const tp=inp.tap;inp.tap=null;
     if(H===qb&&o===0&&pocket()){const wr=P.filter(p=>p.role==='wr'),n=tp.q?{q:tp.q,d:0}:{q:null,d:9},k=tp.k??1;
@@ -607,7 +607,8 @@ function doAct(){const a=action();if(!a||paused||cine)return;if(a==='pick')retur
   if(a==='sw'){const b=ball.st==='held'?ball.by:{x:ball.x1??ball.x,y:ball.y1??ball.y},n=near(P.filter(p=>p.t===0&&p!==ctl&&p.stun<=0),b.x,b.y);if(n){ctl=n.q;rec({o:'sw',i:ix(ctl)});tone(600,.06,'triangle',.08)}return}
   const H=ball.by;if(ctl.hit>0||ctl.stun>0)return;if(a==='hit'&&H!==P[0]&&hyp(H.x-ctl.x,H.y-ctl.y)<3.2&&big('meet',H.y))return star('meet',H,ctl);ctl.hit=.42;ctl.perf=ripe(ctl,H)?1:0;rec({o:'hit',g:ctl.perf});sfx.juke()}
 // a lunge that lands is a big hit. One that misses leaves you on the grass
-function smash(p,H){if(p.perf)return fumble(p,H);const dx=H.x-p.x,dy=H.y-p.y,m=hyp(dx,dy)||1,front=(H.vx*dx+H.vy*dy)<0;p.hit=0;emit('smash',{i:ix(p),h:ix(H)});sfx.bump();if(!calm)shake=.45;dust(H.x,H.y);H.vx=dx/m*7;H.vy=dy/m*7;p.vx=dx/m*3;p.vy=dy/m*3;H.stun=p.stun=9;H.down=p.down=1;H.back=front;dead('down',H.y,p);say('Big hit!',nm(p)+' on '+nm(H),1.2)}
+// a fumble takes perfect timing and then some luck, so about one big hit in eight knocks the ball out. In a live game only the host decides
+function smash(p,H,safe){const perf=p.perf;if(perf&&!safe&&(demo||R()<POP[0]))return fumble(p,H);const dx=H.x-p.x,dy=H.y-p.y,m=hyp(dx,dy)||1,front=(H.vx*dx+H.vy*dy)<0;p.hit=0;emit('smash',{i:ix(p),h:ix(H)});sfx.bump();if(!calm)shake=.45;dust(H.x,H.y);H.vx=dx/m*7;H.vy=dy/m*7;p.vx=dx/m*3;p.vy=dy/m*3;H.stun=p.stun=9;H.down=p.down=1;H.back=front;dead('down',H.y,p);p.perf=0;say(perf?'Perfect hit!':'Big hit!',nm(p)+' on '+nm(H),1.2)}
 $('pick').addEventListener('pointerdown',e=>{e.preventDefault();doAct()});
 $('hike').onclick=()=>{wake();if(phase==='set'&&G.poss===0)net?hike():snap()};
 
@@ -661,7 +662,7 @@ cv.addEventListener('pointerdown',e=>{wake();if(cine){if(!paused){cineTap();pd={
   if(phase==='huddle'&&G.poss===1){const b=cv.getBoundingClientRect(),n=P.filter(p=>p.t===0).map(p=>{const a=px(p.x,p.y);return{p,d:hyp(a[0]-e.clientX+b.left,a[1]-a[2]*1.1-e.clientY+b.top)}}).sort((a,c)=>a.d-c.d)[0];if(n.d<60){if(n.p.i!==save.me)save.hints.me=(save.hints.me||0)+1;save.me=n.p.i;store();tone(600,.06,'triangle',.08)}return}
   if(pd)return;pd={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now(),d:false};const r=cv.getBoundingClientRect();
   if(canThrow()){pd.aim=world(e.clientX-r.left,e.clientY-r.top);pd.t0=now}try{cv.setPointerCapture(e.pointerId)}catch(_){}});
-const canThrow=()=>phase==='live'&&!paused&&G.poss===0&&ball.st==='held'&&ball.by===P[0]&&ball.by.y<G.los,power=h=>h<HOLD[0]?2:h<HOLD[1]?1:0;
+const canThrow=()=>!ball?.fum&&phase==='live'&&!paused&&G.poss===0&&ball.st==='held'&&ball.by===P[0]&&ball.by.y<G.los,power=h=>h<HOLD[0]?2:h<HOLD[1]?1:0;
 cv.addEventListener('pointermove',e=>{if(!pd||pd.id!==e.pointerId)return;const dx=e.clientX-pd.x,dy=e.clientY-pd.y,m=hyp(dx,dy);if(pd.aim?.q&&m>18&&canThrow()){const b=cv.getBoundingClientRect(),n=Object.values(tags).find(q=>q.p!==pd.aim.q&&hyp(q.x-e.clientX+b.left,q.y-e.clientY+b.top)<TAGR+4);if(n){pd.aim.q=n.p;pd.x=e.clientX;pd.y=e.clientY;return}} // wrong one? slide onto the other tag
   if(m>(pd.aim?.q?38:16)){pd.d=true;pd.aim=null}if(pd.d&&m>5){inp.drag=true;inp.dx=dx;inp.dy=-dy;if(m>46){pd.x+=dx*(1-46/m);pd.y+=dy*(1-46/m)}pd.kx=e.clientX;pd.ky=e.clientY}});
 const up=e=>{if(!pd||pd.id!==e.pointerId)return;if(!pd.d&&!pd.held&&!cine&&e.type==='pointerup'&&phase==='live'&&!paused){const r=cv.getBoundingClientRect();if(pd.aim){if(canThrow())inp.tap={...pd.aim,k:power(now-pd.t0)}}else if(performance.now()-pd.t<500)inp.tap=world(pd.sx-r.left,pd.sy-r.top)}pd=null;inp.drag=false};
@@ -914,13 +915,14 @@ function star(kind,A,D){ // A has the ball or wants it, D is trying to stop them
 function cineTap(){if(cine&&cine.tap==null&&!cine.sent&&cine.t>RING+.05&&cine.t<TAP+HIT){cine.tap=cine.t+(net?clamp((performance.now()-last)/1000,0,.05):0);tone(500,.05,'square',.05)}}
 // would this touchdown end the game?
 const wins=tm=>{const n=G.drive+1,q=[...G.score];q[tm]+=trying()?2:7;const[a,b]=first()?[q[1],q[0]]:q;return q[tm]>q[1-tm]&&(n>=drives()*2?(n%2===0?a!==b:b>a):n===drives()*2-1&&b>a)};
+const POP=[1/6,1/5]; // how often a perfect hit knocks the ball out: with the button, in a close-up
 const PERF=[.036,.03,.026]; // how close to dead center a hit has to be to knock the ball out
 function settle(){const c=cine,e=c.tap==null?.5:Math.abs(c.tap-TAP),w=net?c.mineA===c.nr.win:e<c.rival,far=e-c.rival;c.err=e;c.good=w;
   if(c.kind==='jump')c.res=c.mineA?(w?'moss':far>.2?'pick':'swat'):(w?(e<.11?'pick':'swat'):'moss');
   else if(c.kind==='dive')c.res=w?'grab':'miss';
   else c.res=w===c.mineA?'ankles':'hit';
   if(net)c.res=c.nr.res;
-  c.fum=!demo&&c.res==='hit'&&(net?!!c.nr.fum:c.mineA?c.rival<lv().tap[1]+(lv().tap[2]-lv().tap[1])*.2&&e>.12:e<=PERF[G.diff]);
+  c.fum=!demo&&c.res==='hit'&&(net?!!c.nr.fum:c.mineA?c.rival<lv().tap[1]+(lv().tap[2]-lv().tap[1])*.1&&e>.12:e<=PERF[G.diff]&&R()<POP[1]);
   const a=nm(c.A),d=c.D?nm(c.D):'',one=net?c.nr.one:c.res==='moss'&&c.oh&&(c.mineA?e<.09:true);c.one=one;const td=c.td&&(c.res==='moss'||c.res==='grab');
   c.big={moss:one?'One hand!':c.mineA?'Mossed!':'You got mossed',pick:'Intercepted!',swat:c.mineA?'Swatted':'Get that out!',grab:'What a grab!',miss:'Just missed',ankles:c.mineA?'Ankles!':'Broke your ankles',hit:c.fum?'Fumble!':c.mineA?'Laid out':'Boom!'}[c.res];
   c.sub={moss:a+' over '+d,pick:d+' takes it from '+a,swat:d+' gets a hand on it',grab:a+' lays out for it',miss:'Inches from '+a,ankles:a+' leaves '+d+' behind',hit:c.fum?d+' knocks it loose':d+' levels '+a}[c.res];if(net)c.sub=offBy(...(c.mineA?[c.nr.a,c.nr.d]:[c.nr.d,c.nr.a]));
@@ -1043,7 +1045,7 @@ const HOWTO=[
    if(this.go&&u<this.go+.3)return finger(X+70,Y-70,1);const a=this.go?-.5:u<.7?.75:Math.atan2(d.x-q.x,d.y-q.y),dx=Math.sin(a)*44,dy=-Math.cos(a)*44;inp.drag=true;inp.dx=dx;inp.dy=-dy;pd={id:'demo',x:X,y:Y,kx:X+dx,ky:Y+dy,d:true};finger(X+dx,Y+dy,1);if(this.go&&u>this.go+1.4){inp.drag=false;pd=null;finger()}}},
  {t:'Tap on green to pick it off',d:3.7,init(){stage(1,26);const r=P[1],c=P.find(p=>p.role==='cb');away(r,c);r.x=11;r.y=18;c.x=12.4;c.y=13;c.stun=0;r.route=[[11,8]];r.wp=0;ctl=c;ball.aiT=99;P[0].x=C},
   tick(u){const c=ctl;if(!this.go&&u>.35){this.go=1;toss(P[1],10.5,11.5,2);c.x=11.6;c.y=10.9;c.vx=c.vy=0}const m=midOf('pick');if(pk&&pk.e<=.24&&!this.hit){this.hit=u;leap()}finger(...(u<.4||this.hit&&u>this.hit+.3||$('pick').hidden?[]:[m[0],m[1]+8,!!this.hit]))}},
- {t:'Hit on green: fumble!',d:3.6,init(){stage(1,28);const r=P[2],c=P.find(p=>p.role==='cb');away(r,c);r.x=15;r.y=22;r.vy=-5;c.x=12.5;c.y=12;c.stun=0;ball={st:'held',by:r,caught:true};ctl=c;t=5},
+ {t:'Green hits can cause fumbles',d:3.6,init(){stage(1,28);const r=P[2],c=P.find(p=>p.role==='cb');away(r,c);r.x=15;r.y=22;r.vy=-5;c.x=12.5;c.y=12;c.stun=0;ball={st:'held',by:r,caught:true};ctl=c;t=5},
   tick(u){const r=P[2],c=ctl,m=midOf('pick'),d=hyp(r.x-c.x,r.y-c.y);if(!this.hit){inp.drag=true;inp.dx=r.x-c.x;inp.dy=r.y-c.y;if(ripe(c,r)||d<1.7){this.hit=u;inp.drag=false;doAct()}}finger(...($('pick').hidden||!this.hit&&action()!=='hit'||this.hit&&u>this.hit+.3?[]:[m[0],m[1]+8,!!this.hit]))}},
  {...watch('Big play? Tap on green','jump',0),tag:''}];
 const BIGPLAYS=[watch('Moss it','jump',0),turn('Moss it','jump',0,1),watch('Lay out','dive',0),turn('Lay out','dive',0),watch('Break ankles','meet',0),turn('Break ankles','meet',0),watch('Defend it','jump',1),turn('Defend it','jump',1),watch('Big hit','meet',1),turn('Big hit','meet',1)];
@@ -1122,7 +1124,7 @@ const EV={
     P.forEach((p,i)=>{if(o[i])[p.jx,p.jy,p.ha,p.rig]=o[i]});net.sent=false;phase='set';ui()},
   snap(){net.k=0;net.h={};net.rate=1;phase='set';snap()},
   star(m){if(phase!=='live')return;load(m.z);G.cn??={};star(m.k,P[m.a],P[m.d]);cine.cam=m.cam;cine.s=-m.s;cine.oh=m.oh;cine.nr=net.early;net.early=null},
-  grab(m){load(m.z);grab(P[m.i])},pickoff(m){load(m.z);pickoff(P[m.i])},tip(m){load(m.z);tip(P[m.i])},smash(m){load(m.z);P[m.i].perf=0;smash(P[m.i],P[m.h])},fumble(m){load(m.z);fumble(P[m.i],P[m.h])},recover(m){load(m.z);recover(P[m.i])},
+  grab(m){load(m.z);grab(P[m.i])},pickoff(m){load(m.z);pickoff(P[m.i])},tip(m){load(m.z);tip(P[m.i])},smash(m){load(m.z);smash(P[m.i],P[m.h],1)},fumble(m){load(m.z);fumble(P[m.i],P[m.h])},recover(m){load(m.z);recover(P[m.i])},
   dead(m){load(m.z);dead(m.k,Y(m.y),P[m.i],m.why)},
   next(m){net.play=m.n;const g=flipG(m.g);cine=null;document.body.classList.remove('cine');Object.assign(G,g);phase='dead';next()}};
 const LIVE=['fumble','recover','grab','pickoff','tip','smash','dead'];
@@ -1151,7 +1153,7 @@ function netHint(){const n=NLV.team,off=G?.poss===0;let s='';if(phase==='huddle'
 function netErr(){const c=cine;c.sent=1;c.mine=c.tap==null?null:Math.round((c.tap-TAP)*1000);if(net.g)send({e:'tap',v:c.mine});else judge()}
 function judge(){const c=cine;if(!c||net.g||c.nr||!c.sent)return;if(c.foe===undefined)return;
   const[a,d]=c.mineA?[c.mine,c.foe]:[c.foe,c.mine],A=a==null?999:Math.abs(a),D=d==null?999:Math.abs(d),win=A<D||A===D&&A<999&&R()<.5;
-  const res=c.kind==='jump'?win?'moss':D<110?'pick':'swat':win?'ankles':'hit';c.nr={win,res,one:res==='moss'&&c.oh&&A<90,fum:res==='hit'&&D<=28,a,d};send({e:'res',r:c.nr})}
+  const res=c.kind==='jump'?win?'moss':D<110?'pick':'swat':win?'ankles':'hit';c.nr={win,res,one:res==='moss'&&c.oh&&A<90,fum:res==='hit'&&D<=28&&R()<POP[1],a,d};send({e:'res',r:c.nr})}
 function offBy(a,b){if(a!=null&&b!=null&&Math.abs(a)===Math.abs(b))return'Dead even at '+(Math.abs(a)/1000).toFixed(3)+'. Coin flip!';const f=(v,n)=>v==null?'no tap':(Math.abs(v)/1000).toFixed(n)+' off',n=a!=null&&b!=null&&Math.abs(a)!==Math.abs(b)&&f(a,2)===f(b,2)?3:2;return'You: '+f(a,n)+'   '+NLV.team+': '+f(b,n)}
 
 /* the connection */
@@ -1248,7 +1250,7 @@ const resize=()=>{size();if(phase==='huddle'&&!$('sheet').hidden)sizePad()};addE
 const boot=d=>{size();if(d?.G){save.diff=d.G.diff;save.num=d.G.num;save.len=Math.max(0,LENS.findIndex(l=>l.d===(d.G.len||3)));begin(d.G)}else{menu();arrive()}requestAnimationFrame(loop)};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({G:phase==='menu'||phase==='over'||net?null:save.mid}));
 hot?.ready?hot.ready(boot):boot(hot?.data);
-window.BF={kill:()=>dead("inc",G.los),showEnd,fumble:(p,H)=>fumble(p,H),ripe,get tags(){return tags},get sel(){return sel},lineAt,pY,pX,get net(){return net},get lk(){return lk},sync,netCall,hike,dial,tutorial,howTo,slide,get demo(){return demo},action,doAct,smash,star:(k,a,d,cam)=>{star(k,a,d);if(cam)cine.cam=cam},cineTap,rollCine,get cine(){return cine},simDrive,toss,huddle:toHuddle,icon:i=>[pX(form[i][0]),pY(form[i][1])],leap,get pk(){return pk},room,get form(){return form},get s(){return{phase,G,P,ball,ctl,t,paused,R0,save,left}},inp,step,newGame,lineup,snap,theirDefense,theirRoutes,theirRead,preset,ROUTES,near,lead,px,player,get g(){return g},set test(v){test=v},go(p){phase=p},set save(o){Object.assign(save,o)}};
+window.BF={settle,dropCine(){cine=null},kill:()=>dead("inc",G.los),showEnd,fumble:(p,H)=>fumble(p,H),ripe,get tags(){return tags},get sel(){return sel},lineAt,pY,pX,get net(){return net},get lk(){return lk},sync,netCall,hike,dial,tutorial,howTo,slide,get demo(){return demo},action,doAct,smash,star:(k,a,d,cam)=>{star(k,a,d);if(cam)cine.cam=cam},cineTap,rollCine,get cine(){return cine},simDrive,toss,huddle:toHuddle,icon:i=>[pX(form[i][0]),pY(form[i][1])],leap,get pk(){return pk},room,get form(){return form},get s(){return{phase,G,P,ball,ctl,t,paused,R0,save,left}},inp,step,newGame,lineup,snap,theirDefense,theirRoutes,theirRead,preset,ROUTES,near,lead,px,player,get g(){return g},set test(v){test=v},go(p){phase=p},set save(o){Object.assign(save,o)}};
 }
 </script>
 </body>
