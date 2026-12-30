@@ -211,10 +211,11 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 /* ---------- settings: change the game here ---------- */
 const W=27,L=45,EZ=6,STOPS=[15,30],START=5,CLOCK=20;   // yards; two first-down lines; seconds to draw
 const LENS=[{n:'Short',d:2},{n:'Regular',d:3},{n:'Long',d:5}]; // drives per team
-const LEVELS=[ // spd: how fast they run, lag: how late they react, count: Mississippis before the rush, .8 seconds each, wit: how well they throw and adjust
- {n:'Easy',team:'Eastside',spd:.88,lag:.46,count:8,wit:.3},
- {n:'Medium',team:'Northside',spd:.93,lag:.37,count:7,wit:.62},
- {n:'Hard',team:'Westside',spd:1.03,lag:.24,count:6,wit:.92}];
+const LEVELS=[ // spd: how fast they run, lag: how late they react, count: Mississippis before the rush, .8 seconds each, wit: how well they throw and adjust,
+ // stay: how fast a corner runs with a deep route, over: yards they try to stay past the receiver, reach: how far they stretch for a ball and how much closer you must be to win it, run: how much faster your ball carrier is, tap: big play timing [green zone, their best, their worst] in seconds either side
+ {n:'Easy',team:'Eastside',spd:.95,lag:.38,count:8,wit:.45,stay:.97,over:.5,reach:[.87,.22],run:1.2,tap:[.09,.07,.22]},
+ {n:'Medium',team:'Northside',spd:.99,lag:.3,count:7,wit:.72,stay:1.01,over:1.5,reach:[.98,.34],run:1.12,tap:[.06,.03,.14]},
+ {n:'Hard',team:'Westside',spd:1.05,lag:.2,count:6,wit:1,stay:1.05,over:2.1,reach:[1.08,.46],run:1.05,tap:[.045,.01,.085]}];
 const THROWS=[ // v: yards a second, up: base height of the arc, per: extra height per yard, wob: how far off it can sail
  {n:'Bullet',v:26,up:.3,per:.03,wob:.019},{n:'Medium',v:18.5,up:.9,per:.12,wob:.021},{n:'Lob',v:13.5,up:2.2,per:.25,wob:.026}];
 const CUSH=[{n:'Tight',off:1.4,z:[5,12,6.5]},{n:'In between',off:5,z:[6,14,8]},{n:'Loose',off:7.5,z:[8.5,18,12]}];
@@ -280,7 +281,8 @@ const spd=p=>{const off=p.t===G.poss,mine=p.t===0,has=ball.st==='held'&&ball.by=
   let s=p.role==='qb'?4.9:off?(mine?6:6*lerp(.93,1,lv().wit)):6*(mine?.945:lv().spd);
   if(has&&p.role!=='qb')s*=.96;if(p.role==='rush'&&!has)s*=.86;
   if(off&&p.role==='wr'&&!has&&t<.6&&call.man&&call.cush===0&&near(opp(p),p.x,p.y).d<1.35)s*=.78; // a bump at the line
-  if(p.juke>0)s*=1.6;if(p===ctl&&mine&&(p.role!=='qb'||inp.drag))s*=BOOST;if(p.leap>0)s*=1.35;if(p.hit>0)s*=1.45;return s};
+  if(p.deepRun&&t-p.deepRun<.1)s=Math.max(s,6*lv().stay);
+  if(p.juke>0)s*=1.6;if(p===ctl&&mine&&(p.role!=='qb'||inp.drag))s*=has&&!demo?lv().run:BOOST;if(p.leap>0)s*=1.35;if(p.hit>0)s*=1.45;return s};
 const go=(p,dx,dy,k,dt)=>{const m=hyp(dx,dy),s=m>.03?spd(p)*k:0,ax=(m?dx/m*s:0)-p.vx,ay=(m?dy/m*s:0)-p.vy,am=hyp(ax,ay),lim=(p.juke>0||p.leap>0||p.hit>0?60:(G.wx===2?16.5:21)*(p===ctl&&p.t===0?CUT:1))*dt,q=am>lim?lim/am:1;p.vx+=ax*q;p.vy+=ay*q};
 const to=(p,x,y,k,dt)=>go(p,x-p.x,y-p.y,Math.min(k,hyp(x-p.x,y-p.y)*1.6),dt);
 function ahead(p,T){let x=p.x,y=p.y,w=p.wp,left=spd(p)*T*.97;while(w<p.route.length&&left>0){const[a,b]=p.route[w],d=hyp(a-x,b-y);if(d>left){x+=(a-x)/d*left;y+=(b-y)/d*left;left=0}else{x=a;y=b;left-=d+(w<p.route.length-1?.35:0);w++}}if(left>0&&p.deep)y+=left*f(p.t);return[x,clamp(y,-EZ+.6,L+EZ-.6)]}
@@ -297,7 +299,7 @@ function toss(q,x,y,k){
 const at=k=>[lerp(ball.x0,ball.x1,k),lerp(ball.y0,ball.y1,k),lerp(2.1,1.3,k)+4*ball.h*k*(1-k)];
 // the first place on the ball's path this player can reach in time
 function cutoff(p){const s=spd(p);for(let k=ball.t/ball.T;k<=1.001;k+=.04){const[x,y,z]=at(k);if(z<(k>.78?2.35:2)&&hyp(x-p.x,y-p.y)-(k>.78?.5:.1)<=s*(k*ball.T-ball.t))return[x,y,1]}return[ball.x1,ball.y1,0]}
-const SWEET=[.32,.26,.2]; // how forgiving the interception timing is
+const SWEET=[.3,.23,.17]; // how forgiving the interception timing is
 // is your defender close enough to go get this throw, and when does the ball get there?
 function chance(p){let b=null;for(let k=ball.t/ball.T;k<=1.001;k+=.03){const[x,y,z]=at(Math.min(1,k)),e=k*ball.T-ball.t,d=hyp(x-p.x,y-p.y)-Math.min(e,.8)*2.6;if(z<3&&(!b||d<b.d-.05))b={d,e,x,y}}return b&&b.d<1.35&&b.e<1.05?b:null}
 function leap(){if(phase!=='live'||!pk||!ctl||ctl.leap>0||ctl.stun>0)return;ctl.leap=.44;ctl.lx=pk.x;ctl.ly=pk.y;sfx.juke();learn('pick')}
@@ -305,14 +307,14 @@ function hands(){ // who can touch the ball right now?
   for(const p of P)if(p.leap>0&&ball.z<3.1){const d=hyp(p.x-ball.x,p.y-ball.y);if(d<1.15&&Math.abs(p.leap-.23)<=SWEET[G.diff]/2)return pickoff(p);if(d<.95&&p.leap<.36)return tip(p)}
   const z=ball.z,late=ball.t/ball.T>.78;if(z>2.9||ball.t<.1)return;
   // a receiver can jump for it. A defender the ball is flying past only gets a hand on it if it is low and right at them
-  const can=p=>p.t===ball.from.t?(z<2.3?.85:.85-(z-2.3)*.7):late?(z<2.35?.85:0):z<2.05?.42:0;
+  const can=p=>p.t===ball.from.t?(z<2.3?.85:.85-(z-2.3)*.7):late?(z<2.35?(p.t?lv().reach[0]:.85):0):z<2.05?.42:0;
   const T=P.filter(p=>p.stun<=0&&p!==ball.from&&(p.t===ball.from.t?p.role==='wr':ball.t>p.react*.8)).map(p=>({p,d:hyp(p.x-ball.x,p.y-ball.y)})).filter(o=>o.d<can(o.p)).sort((a,b)=>a.d-b.d);
   if(!T.length||z<.12)return;
   const wr=T.find(o=>o.p.t===ball.from.t),db=T.find(o=>o.p.t!==ball.from.t);
   // let the ball come to the body before anyone grabs it
   const best=T[0],nx=at((ball.t+1/60)/ball.T);if(hyp(best.p.x+best.p.vx/60-nx[0],best.p.y+best.p.vy/60-nx[1])<best.d-.02&&best.d>.3)return;
   if(wr&&db){const gap=db.d-wr.d; // both have a hand on it: position wins
-    if(gap>.16&&wr.d<.6)return grab(wr.p);if(gap<-.42&&db.d<.3&&sees(db.p)&&db.p!==ctl)return pickoff(db.p);return tip(db.p)}
+    if(gap>(db.p.t?lv().reach[1]:.16)&&wr.d<.6)return grab(wr.p);if(gap<-.42&&db.d<.3&&sees(db.p)&&db.p!==ctl)return pickoff(db.p);return tip(db.p)}
   if(wr){const soft=ball.v>22?.62:ball.v>15?.74:.8;return wr.d<soft?grab(wr.p):tip(wr.p)}
   if(db.d<(ball.v>22?.13:ball.v>15?.24:.32)&&sees(db.p)&&db.p!==ctl)return pickoff(db.p);tip(db.p)}
 const sees=p=>ball.t>p.react+.3; // had time to turn around and track it
@@ -425,12 +427,14 @@ function run(p,dt){ // follow the line you drew
   else{const d=near(opp(p),p.x,p.y).q,e=p.route.at(-1);go(p,(p.x-d.x)*.5+(e[0]-p.x),(p.y-d.y)*.5+(e[1]-p.y),.35,dt)}}
 function cover(p,dt,F){if(p.role==='rush')return go(p,0,0,0,dt);
   const cu=p.zone?1:call.cush??1,CU=CUSH[cu],lag=((p.t?lv().lag:.35)+p.quick)*[.5,1.55,1.1][cu];
-  if(p.zone){const z=p.zone,wr=P.filter(q=>q.role==='wr'&&hyp(q.x-z.x,(q.y-z.y)*.8)<z.r).sort((a,b)=>hyp(a.x-z.x,a.y-z.y)-hyp(b.x-z.x,b.y-z.y))[0];let x=z.x,y=z.y;
-    if(wr){x=lerp(z.x,wr.x-wr.vx*lag*.5,.62);y=lerp(z.y,wr.y-wr.vy*lag*.5+1*F,.6);if((wr.y-z.y)*F>0&&wr.vy*F>2)y=wr.y+F*1}
+  if(p.zone){const z=p.zone,wr=P.filter(q=>q.role==='wr'&&hyp(q.x-z.x,(p.t&&(q.y-z.y)*F>0?(q.y-z.y)*((z.y-G.los)*F>9?0:.45):q.y-z.y)*.8)<z.r).sort((a,b)=>hyp(a.x-z.x,a.y-z.y)-hyp(b.x-z.x,b.y-z.y))[0];let x=z.x,y=z.y;
+    if(wr){x=lerp(z.x,wr.x-wr.vx*lag*.5,.62);y=lerp(z.y,wr.y-wr.vy*lag*.5+1*F,.6);if((wr.y-z.y)*F>(p.t?-6:0)&&wr.vy*F>2){y=wr.y+F*(p.t?1.6:1);if(p.t){p.deepRun=t;y+=wr.vy*.3;x=lerp(x,wr.x,.6)}}}
     return to(p,x,y,.95,dt)}
   const m=p.man;p.hist.push([m.x,m.y,m.vx,m.vy,t]);while(p.hist.length>1&&p.hist[0][4]<t-lag)p.hist.shift();
   const h=p.hist[0],gone=clamp(((m.y-G.los)*F)/11,0,1),pad=call.cush===0?.35+gone*.8:CU.off*(1-gone*.7)*[0,.85,.62][call.cush];
-  const g=[.95,.3,.35][call.cush];to(p,h[0]+h[2]*lag*g+(C-m.x)*.03,h[1]+h[3]*lag*g+pad*F,1,dt)}
+  const g=[.95,.3,.35][call.cush];if(p.t&&m.vy*F>3.5&&(p.y-m.y)*F<(m.y-G.los)*F*.12+2.4){p.deepRun=t; // the corner turns and runs, staying between a deep receiver and the end zone
+    const over=lv().over*(call.cush===0?.6:1);return go(p,(m.x+m.vx*.25-p.x)*1.5,(m.y+over*F+m.vy*.3-p.y),clamp(.75+((m.y+over*F-p.y)*F)*.3+hyp(m.x-p.x,0)*.15,.5,1),dt)}
+  to(p,h[0]+h[2]*lag*g+(C-m.x)*.03,h[1]+h[3]*lag*g+pad*F,1,dt)}
 
 /* ---------- interface ---------- */
 let toastT;
@@ -789,17 +793,16 @@ function render(dt){
    The game stops, a close-up of the same two players takes over for about three seconds, and one tap decides it.
    Distances on this stage are in player units: 70 is a player's height, 26 is a yard. +y is the way the offense is going. */
 let cine=null,rolled={},pano=null,panoK='';const RING=.25,TAP=1.1,HIT=.22,CUTAT=1.75,ENDAT=2.6,PT=1.65; // PT: where the tap falls in the choreography. seconds, the same for every big play: when the ring appears, when to tap, how long after that contact comes, when it freezes, when play goes on
-const RIVAL=[.27,.19,.13]; // how sloppy the other player's timing is
 // about once a drive, more likely when it matters
 function big(kind,y){if(demo||test||cine||rolled[kind]||paused)return false;rolled[kind]=1;G.cn??={};const late=G.drive>=drives()*2-2,n=G.cn[G.drive]||0;if(n>=(late?2:1))return false;const hot=late||G.down>=3||(G.poss?y<=0:y>=L);
   return R()<(kind==='meet'?(hot?.75:.55):hot?.95:.65)}
 function star(kind,A,D){ // A has the ball or wants it, D is trying to stop them
   G.cn[G.drive]=(G.cn[G.drive]||0)+1;const mineA=A.t===0,cam=any(kind==='jump'?['low','orbit','side2']:kind==='dive'?['side','low']:['low','shoulder','orbit']);
-  cine={kind,A,D,mineA,cam,s:R()<.5?-1:1,t:0,tap:null,res:null,rival:Math.max(.1,Math.abs(R()+R()-1)*2.2*RIVAL[G.diff]+.02),oh:R()<.5,td:kind!=='meet'&&(A.t?ball.y1<=0:ball.y1>=L)};pk=null;pd=null;inp.drag=false;inp.tap=null;document.body.classList.add('cine');$('toast').classList.remove('on')}
+  cine={kind,A,D,mineA,cam,s:R()<.5?-1:1,t:0,tap:null,res:null,green:lv().tap[0],rival:rnd(lv().tap[1],lv().tap[2]),oh:R()<.5,td:kind!=='meet'&&(A.t?ball.y1<=0:ball.y1>=L)};pk=null;pd=null;inp.drag=false;inp.tap=null;document.body.classList.add('cine');$('toast').classList.remove('on')}
 function cineTap(){if(cine&&cine.tap==null&&cine.t>RING+.05&&cine.t<TAP+HIT){cine.tap=cine.t;tone(500,.05,'square',.05)}}
 // would this touchdown end the game?
 const wins=tm=>{const n=G.drive+1,q=[...G.score];q[tm]+=7;const[a,b]=q;return(tm?b>a:a>b)&&(n>=drives()*2?(n%2===0?a!==b:b>a):n===drives()*2-1&&b>a)};
-function settle(){const c=cine,e=c.tap==null?.5:Math.abs(c.tap-TAP),w=e<c.rival+(c.kind==='dive'?.05:c.mineA?.05:0),far=e-c.rival;c.err=e;c.good=w;
+function settle(){const c=cine,e=c.tap==null?.5:Math.abs(c.tap-TAP),w=e<c.rival,far=e-c.rival;c.err=e;c.good=w;
   if(c.kind==='jump')c.res=c.mineA?(w?'moss':far>.2?'pick':'swat'):(w?(e<.11?'pick':'swat'):'moss');
   else if(c.kind==='dive')c.res=w?'grab':'miss';
   else c.res=w===c.mineA?'ankles':'hit';
@@ -885,8 +888,8 @@ function drawCine(dt){const c=cine,T=c.t,live=T<TAP?T*PT/TAP:Math.min(T,CUTAT)-T
   const bar=vh*.105*ez(T/.3);g.fillStyle='#000';g.fillRect(-30,-30,vw+60,bar+30);g.fillRect(-30,vh-bar,vw+60,bar+40);
   // --- the tap
   const F='"Barlow Condensed","Arial Narrow",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';
-  if(T>RING&&T<TAP+HIT+.12){const X=mx,Y=vh-bar-74,left=TAP-T,tp=c.tap,err=tp==null?null:tp-TAP,col=err==null?(Math.abs(left)<.1?'#4fe08a':'#ffc52e'):Math.abs(err)<.1?'#4fe08a':Math.abs(err)<.24?'#ffc52e':'#ff6a55';
-    g.fillStyle=INK;dot(g,X,Y,43);g.fillStyle=col;dot(g,X,Y,37);g.fillStyle=INK;g.font='italic 800 '+(err==null?30:21)+'px '+F;g.fillText(err==null?'Tap!':Math.abs(err)<.1?'Perfect':err<0?'Early':'Late',X-1,Y+1);
+  if(T>RING&&T<TAP+HIT+.12){const X=mx,Y=vh-bar-74,left=TAP-T,tp=c.tap,err=tp==null?null:tp-TAP,col=err==null?(Math.abs(left)<c.green?'#4fe08a':'#ffc52e'):Math.abs(err)<c.green&&!(c.res&&!c.good)?'#4fe08a':Math.abs(err)<.24?'#ffc52e':'#ff6a55';
+    g.fillStyle=INK;dot(g,X,Y,43);g.fillStyle=col;dot(g,X,Y,37);g.fillStyle=INK;g.font='italic 800 '+(err==null?30:21)+'px '+F;g.fillText(err==null?'Tap!':Math.abs(err)<c.green?c.res&&!c.good?'So close':'Perfect':err<0?'Early':'Late',X-1,Y+1);
     const rr2=39+Math.max(-3,(tp==null?left:TAP-tp)*90);for(const[w,q]of[[10,INK],[5,'#fff']]){g.strokeStyle=q;g.lineWidth=w;g.beginPath();g.arc(X,Y,Math.max(34,rr2),0,7);g.stroke()}
     if(!demo&&(save.hints.cine||0)<3&&err==null){g.font='800 16px Barlow,sans-serif';g.fillStyle='#fff';g.fillText('Tap as the ring closes',X,vh-bar/2)}}
   if(frozen){const p=calm?1:1+Math.max(0,.18-fz)*4;let fs=Math.min(vw*.21,110);g.font=`italic 800 ${fs}px ${F}`;const wd=g.measureText(c.big).width;if(wd>vw*.9)fs*=vw*.9/wd;g.save();g.translate(mx,vh-bar-fs*.95);g.rotate(-.045);g.scale(p,p);g.font=`italic 800 ${fs}px ${F}`;g.strokeStyle=INK;g.lineWidth=fs*.2;g.strokeText(c.big,0,0);g.fillStyle=c.good?'#ffd21f':'#fff';g.fillText(c.big,0,0);g.restore();
