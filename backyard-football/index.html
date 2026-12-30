@@ -484,8 +484,8 @@ function drawPad(){const c=pg,mx=pw/2,rm=room(),gl=L-far();c.clearRect(0,0,pw,ph
   if(G.aim<L){const y=G.aim-far();c.strokeStyle=c.fillStyle='#5fe0b8';c.lineWidth=5;c.beginPath();c.moveTo(pX(-C)+4,pY(y));c.lineTo(pX(C)-4,pY(y));c.stroke();c.textAlign='right';c.fillText('First down',mx-lx,pY(y)-8);c.textAlign='left'}
   c.strokeStyle='#fff';c.lineWidth=4;c.beginPath();c.moveTo(pX(-C)+4,pY(.6));c.lineTo(pX(C)-4,pY(.6));c.stroke();
   const ly=bY+bH-9;for(const[w,k]of[[8,INK],[4,'#fff']]){c.lineWidth=w;c.strokeStyle=k;c.beginPath();c.moveTo(mx-38,ly);c.lineTo(mx+38,ly);for(let i=-3;i<=3;i++){c.moveTo(mx+i*11,ly-6);c.lineTo(mx+i*11,ly+6)}c.stroke()}c.restore(); // laces
-  form.forEach(([x,yb],i)=>{let p=pen?.i===i&&!pen.move?[[x,yb],...pen.pts]:R0[i]?[[x,yb],...R0[i]]:null;if(p&&pen?.i!==i)p=p.map(q=>[q[0],Math.min(q[1],topAt(q[0]))]);c.strokeStyle=c.fillStyle=INKS[i];
-    if(p&&p.length>1){c.lineWidth=7;c.setLineDash([]);c.shadowColor='#3d1606';c.shadowOffsetY=3;if(pen?.i===i&&!pen.move){c.beginPath();p.forEach((q,j)=>c[j?'lineTo':'moveTo'](pX(q[0]),pY(q[1])));c.stroke()}else{curve(c,p,pX,pY);arrow(c,p,pX,pY,14)}c.shadowOffsetY=0;c.shadowColor='#0000'}
+  form.map((q,i)=>[q,i]).sort((a,b)=>(a[1]===sel)-(b[1]===sel)).forEach(([[x,yb],i])=>{let p=pen?.i===i&&!pen.move?[[x,yb],...pen.pts]:R0[i]?[[x,yb],...R0[i]]:null;if(p&&pen?.i!==i)p=p.map(q=>[q[0],Math.min(q[1],topAt(q[0]))]);c.strokeStyle=c.fillStyle=INKS[i];
+    if(p&&p.length>1){c.lineWidth=7;c.setLineDash([]);c.shadowColor='#3d1606';c.shadowOffsetY=3;if(pen?.i===i&&!pen.move){c.beginPath();p.forEach((q,j)=>c[j?'lineTo':'moveTo'](pX(q[0]),pY(q[1])));c.stroke()}else{if(i===sel){c.lineWidth=14;c.strokeStyle='#fff';curve(c,p,pX,pY);c.shadowColor='#0000';c.lineWidth=7;c.strokeStyle=INKS[i]}curve(c,p,pX,pY);arrow(c,p,pX,pY,14)}c.shadowOffsetY=0;c.shadowColor='#0000'}
     else{c.globalAlpha=.4;c.lineWidth=4;c.setLineDash([3,12]);c.beginPath();c.moveTo(pX(x),pY(yb)-34);c.lineTo(pX(x),pY(topAt(x)-1));c.stroke();c.setLineDash([]);c.globalAlpha=1}});
   const Q=pY(-3.1);c.fillStyle=INK;c.beginPath();c.arc(mx,Q,16,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(mx,Q,13,0,7);c.fill();c.fillStyle=INK;c.textAlign='center';c.font='italic 800 15px "Barlow Condensed","Arial Narrow"';c.fillText('QB',mx-1,Q+5);
   form.forEach(([x,yb],i)=>{const up=pen?.move&&pen.i===i,on=i===sel,X=pX(x),Y=pY(yb)-(up?9:0),k0=up?1.3:1;if(up){c.fillStyle='#0007';c.beginPath();c.ellipse(X,Y+30,20,7,0,0,7);c.fill()}c.fillStyle=on?INKS[i]:'#0000';c.globalAlpha=.4;c.beginPath();c.arc(X,Y,28*k0,0,7);c.fill();c.globalAlpha=1;
@@ -499,11 +499,16 @@ const padPt=e=>{const b=pad.getBoundingClientRect(),z=b.width/pw||1;return[((e.c
 function shift(i,x,y){ // slide a receiver along the line, and take their route with them
   x=clamp(x,-C+1.1,C-1.1);y=clamp(y,-3.6,0);if(Math.abs(x)<2.2&&y<-1.4)y=-1.4;for(let k=0;k<4;k++)form.forEach((q,j)=>{if(j!==i&&hyp(q[0]-x,q[1]-y)<3.7)x=clamp(q[0]+(x<q[0]?-3.7:3.7),-C+1.1,C-1.1)});
   if(form.some((q,j)=>j!==i&&hyp(q[0]-x,q[1]-y)<3.6))return;const d=x-form[i][0];form[i]=[x,y];if(R0[i])R0[i]=R0[i].map(w=>[clamp(w[0]+d,-C+.7,C-.7),w[1]])}
-pad.addEventListener('pointerdown',e=>{wake();$('splash').classList.remove('on');if(pen||phase!=='huddle')return;const[x,y]=padPt(e);let i=sel,b=3.4,on=false;form.forEach((q,j)=>{const d=hyp(q[0]-x,(q[1]-y)*pV/pS);if(d<b){b=d;i=j;on=true}});sel=i;pen={i,on,move:false,cx:e.clientX,cy:e.clientY,far:0,id:e.pointerId,ox:form[i][0]-x,oy:form[i][1]-y,pts:[],n:0};try{pad.setPointerCapture(e.pointerId)}catch(_){}const me=pen;if(on)setTimeout(()=>{if(pen===me&&me.far<10&&phase==='huddle'&&!paused){me.move=true;me.pts=[];me.n=0;tone(300,.09,'triangle',.12,600);try{navigator.vibrate?.(18)}catch(_){}tip2();drawPad()}},GRAB);tip2();drawPad()});
+function lineAt(x,y){ // which drawn route is under this spot? Where two cross, tapping again goes to the other one
+  const seg=(a,b)=>{const ax=(a[0]-x)*pS,ay=(a[1]-y)*pV,bx=(b[0]-a[0])*pS,by=(b[1]-a[1])*pV,k=clamp(-(ax*bx+ay*by)/(bx*bx+by*by||1),0,1);return hyp(ax+bx*k,ay+by*k)};
+  const n=form.map((q,i)=>{let d=99;if(R0[i]){const p=[q,...R0[i]];for(let j=1;j<p.length;j++)d=Math.min(d,seg(p[j-1],p[j]))}return{i,d}}).filter(o=>o.d<26).sort((a,b)=>a.d-b.d);
+  if(!n.length)return-1;const c=n.filter(o=>o.d<n[0].d+10).map(o=>o.i).sort((a,b)=>a-b);return c.includes(sel)&&c.length>1?c[(c.indexOf(sel)+1)%c.length]:n[0].i}
+pad.addEventListener('pointerdown',e=>{wake();$('splash').classList.remove('on');if(pen||phase!=='huddle')return;const[x,y]=padPt(e);let i=sel,b=3.4,on=false;form.forEach((q,j)=>{const d=hyp(q[0]-x,(q[1]-y)*pV/pS);if(d<b){b=d;i=j;on=true}});sel=i;pen={i,on,px:x,py:y,move:false,cx:e.clientX,cy:e.clientY,far:0,id:e.pointerId,ox:form[i][0]-x,oy:form[i][1]-y,pts:[],n:0};try{pad.setPointerCapture(e.pointerId)}catch(_){}const me=pen;if(on)setTimeout(()=>{if(pen===me&&me.far<10&&phase==='huddle'&&!paused){me.move=true;me.pts=[];me.n=0;tone(300,.09,'triangle',.12,600);try{navigator.vibrate?.(18)}catch(_){}tip2();drawPad()}},GRAB);tip2();drawPad()});
 pad.addEventListener('pointermove',e=>{if(!pen||pen.id!==e.pointerId)return;pen.far=Math.max(pen.far,hyp(e.clientX-pen.cx,e.clientY-pen.cy));if(!pen.move&&pen.on&&pen.far<10)return;if(pen.move){const[x,y]=padPt(e);shift(pen.i,x+pen.ox,y+pen.oy);return drawPad()}for(const v of e.getCoalescedEvents?.().length?e.getCoalescedEvents():[e]){const[x,y]=padPt(v),kx=clamp(x+pen.ox,-C+.7,C-.7),k=[kx,clamp(y+pen.oy,-3.4,topAt(kx))],l=pen.pts.at(-1)||form[pen.i];if(hyp(k[0]-l[0],k[1]-l[1])>.22){pen.pts.push(k);pen.n+=hyp(k[0]-l[0],k[1]-l[1])}}drawPad()});
 const lift=e=>{if(!pen||pen.id!==e.pointerId)return;const p=pen,F0=form[p.i];pen=null;if(p.move){store();tone(420,.06,'triangle',.08);tip2();return drawPad()}
   if(p.n>1.2){const r=tidy([F0,...p.pts]);if(r.length){const e=r.at(-1),w=r.at(-2)||F0;if(room()>23&&e[1]>topAt(e[0])-.8&&e[1]>w[1]&&e[1]<24){const m=(24-e[1])/Math.max(.5,e[1]-w[1]);e[0]=clamp(e[0]+(e[0]-w[0])*m,-C+.7,C-.7);e[1]=24} // off the top of the ball: keep going deep
     R0[p.i]=r;tone(520,.07,'triangle',.08,700);return advance()}}
+  else if(!p.on&&p.far<12){const n=lineAt(p.px,p.py);if(n>=0){sel=n;tone(600,.06,'triangle',.08)}} // a tap on a line picks that receiver
   else if(p.on&&R0[p.i]){R0[p.i]=null;tone(420,.09,'triangle',.08,260)} // a tap on a player wipes their route
   drawPad();tip2()};
 pad.addEventListener('pointerup',lift);pad.addEventListener('pointercancel',lift);
@@ -563,14 +568,24 @@ function showEnd(win){if(test)return;const s=G.st,up=win&&G.diff<2&&!net;if(win)
 
 /* ---------- touch and keys during a play ---------- */
 const cv=$('c');let pd=null;const keys={};
-const world=(x,y)=>{ // a tap on or near a receiver means that receiver; anywhere else is a spot on the grass
-  let q=null,b=46;for(const p of P)if(p.role==='wr'&&p.t===0){const a=px(p.x,p.y),h=a[2]*2.4,d=hyp(a[0]-x,Math.max(0,a[1]-h-30-y,y-a[1]));if(d<b){b=d;q=p}}return{...ground(x,y),q}};
+// the A, B and C tags float over the receivers, push each other apart when players cross, and are what a tap goes for
+let tags={};const TAGR=20;
+function moveTags(wr,tops,dt){const T=wr.map(p=>{const h=tops[p.t+'.'+p.i],hx=clamp(h[0],TAGR+6,vw-TAGR-6),hy=Math.max(h[1]-TAGR-3,84),q=tags[p.i]??={x:hx,y:hy,o:[]};q.p=p;q.hx=h[0];q.hy=h[1];const k=1-Math.exp(-dt*22);q.x=lerp(q.x,hx,k);q.y=lerp(q.y,hy,k);return q});
+  for(let n=0;n<8;n++)for(let i=0;i<T.length;i++)for(let j=i+1;j<T.length;j++){const a=T[i],b=T[j];let dx=b.x-a.x,dy=b.y-a.y,d=hyp(dx,dy);const m=TAGR*2+12;if(d>=m)continue;if(d<1){dx=1;dy=.6;d=1.17}const k=(m-d)/2/d,tx=-dy*k*.35,ty=dx*k*.35;a.x-=dx*k+tx;a.y-=dy*k+ty;b.x+=dx*k+tx;b.y+=dy*k+ty;for(const q of[a,b]){q.x=clamp(q.x,TAGR+6,vw-TAGR-6);q.y=Math.max(q.y,84)}}
+  for(const q of T){q.o.push([now,q.x,q.y]);while(q.o.length>1&&q.o[1][0]<=now-.1)q.o.shift()}
+  for(const k in tags)if(!wr.some(p=>p.i==k))delete tags[k]}
+const world=(x,y)=>{ // a tap on a tag or a receiver means that receiver; anywhere else is a spot on the grass
+  let q=null,b=46;for(const p of P)if(p.role==='wr'&&p.t===0){const a=px(p.x,p.y),h=a[2]*2.4,g=tags[p.i];
+    let d=hyp(a[0]-x,Math.max(0,a[1]-h-y,y-a[1]))+26; // the body counts, but a tag always beats a body
+    if(g)d=Math.min(d,(hyp(g.x-x,g.y-y)+hyp(g.o[0][1]-x,g.o[0][2]-y))/2); // fingers land where the tag was a moment ago
+    if(d<b){b=d;q=p}}return{...ground(x,y),q}};
 cv.addEventListener('pointerdown',e=>{wake();if(cine){if(!paused){cineTap();pd={id:e.pointerId,x:e.clientX,y:e.clientY,sx:0,sy:0,t:0,d:false,held:1};try{cv.setPointerCapture(e.pointerId)}catch(_){}}return}if(phase==='break')return openUp(); // tap to skip the fly-in
   if(phase==='huddle'&&G.poss===1){const b=cv.getBoundingClientRect(),n=P.filter(p=>p.t===0).map(p=>{const a=px(p.x,p.y);return{p,d:hyp(a[0]-e.clientX+b.left,a[1]-a[2]*1.1-e.clientY+b.top)}}).sort((a,c)=>a.d-c.d)[0];if(n.d<60){if(n.p.i!==save.me)save.hints.me=(save.hints.me||0)+1;save.me=n.p.i;store();tone(600,.06,'triangle',.08)}return}
   if(pd)return;pd={id:e.pointerId,x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,t:performance.now(),d:false};const r=cv.getBoundingClientRect();
   if(canThrow()){pd.aim=world(e.clientX-r.left,e.clientY-r.top);pd.t0=now}try{cv.setPointerCapture(e.pointerId)}catch(_){}});
 const canThrow=()=>phase==='live'&&!paused&&G.poss===0&&ball.st==='held'&&ball.by===P[0]&&ball.by.y<G.los,power=h=>h<HOLD[0]?2:h<HOLD[1]?1:0;
-cv.addEventListener('pointermove',e=>{if(!pd||pd.id!==e.pointerId)return;const dx=e.clientX-pd.x,dy=e.clientY-pd.y,m=hyp(dx,dy);if(m>(pd.aim?.q?38:16)){pd.d=true;pd.aim=null}if(pd.d&&m>5){inp.drag=true;inp.dx=dx;inp.dy=-dy;if(m>46){pd.x+=dx*(1-46/m);pd.y+=dy*(1-46/m)}pd.kx=e.clientX;pd.ky=e.clientY}});
+cv.addEventListener('pointermove',e=>{if(!pd||pd.id!==e.pointerId)return;const dx=e.clientX-pd.x,dy=e.clientY-pd.y,m=hyp(dx,dy);if(pd.aim?.q&&m>18&&canThrow()){const b=cv.getBoundingClientRect(),n=Object.values(tags).find(q=>q.p!==pd.aim.q&&hyp(q.x-e.clientX+b.left,q.y-e.clientY+b.top)<TAGR+4);if(n){pd.aim.q=n.p;pd.x=e.clientX;pd.y=e.clientY;return}} // wrong one? slide onto the other tag
+  if(m>(pd.aim?.q?38:16)){pd.d=true;pd.aim=null}if(pd.d&&m>5){inp.drag=true;inp.dx=dx;inp.dy=-dy;if(m>46){pd.x+=dx*(1-46/m);pd.y+=dy*(1-46/m)}pd.kx=e.clientX;pd.ky=e.clientY}});
 const up=e=>{if(!pd||pd.id!==e.pointerId)return;if(!pd.d&&!pd.held&&!cine&&e.type==='pointerup'&&phase==='live'&&!paused){const r=cv.getBoundingClientRect();if(pd.aim){if(canThrow())inp.tap={...pd.aim,k:power(now-pd.t0)}}else if(performance.now()-pd.t<500)inp.tap=world(pd.sx-r.left,pd.sy-r.top)}pd=null;inp.drag=false};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 const KD={ArrowUp:[0,1],w:[0,1],ArrowDown:[0,-1],s:[0,-1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]};
@@ -764,7 +779,7 @@ function render(dt){
   const Xp=q=>px(q[0],q[1]);
   if(o===0&&(phase==='set'||phase==='live'&&(mineQB||b.st==='air')))P.filter(p=>p.role==='wr').forEach(p=>{const i=p.i-1,q=[[C+form[i][0],G.los+form[i][1]],...p.route];if(p.deep){const z=q.at(-1);q[q.length-1]=[z[0],Math.min(L+EZ-.6,Math.max(z[1],G.los+22))]}
     const d=[];for(let j=0;j<q.length-1;j++){const a=q[j],c=q[j+1],n=Math.ceil(hyp(c[0]-a[0],c[1]-a[1])/1.5);for(let m=0;m<n;m++)d.push(Xp([lerp(a[0],c[0],m/n),lerp(a[1],c[1],m/n)]))}d.push(Xp(q.at(-1)));
-    g.globalAlpha=phase==='set'?1:.62;g.lineCap=g.lineJoin='round';for(const[w,col]of[[8,INK],[5,INKS[i]]]){g.strokeStyle=col;g.lineWidth=w;g.beginPath();d.forEach((a,j)=>g[j?'lineTo':'moveTo'](a[0],a[1]));g.stroke()}g.fillStyle=INK;arrow(g,d,x=>x,y=>y,13);g.fillStyle=INKS[i];arrow(g,d,x=>x,y=>y,9);g.globalAlpha=1});
+    g.globalAlpha=phase==='set'?1:pd?.aim?.q?pd.aim.q===p?1:.22:.62;g.lineCap=g.lineJoin='round';for(const[w,col]of[[8,INK],[5,INKS[i]]]){g.strokeStyle=col;g.lineWidth=w;g.beginPath();d.forEach((a,j)=>g[j?'lineTo':'moveTo'](a[0],a[1]));g.stroke()}g.fillStyle=INK;arrow(g,d,x=>x,y=>y,13);g.fillStyle=INKS[i];arrow(g,d,x=>x,y=>y,9);g.globalAlpha=1});
   const ring=(p,r,col,w,a=6.283)=>{const q=px(p.jx??p.x,p.jy??p.y);g.lineWidth=w;g.strokeStyle=col;g.beginPath();g.ellipse(q[0],q[1],r*q[2],r*q[2]*.55,0,-1.57,-1.57+a);g.stroke()};
   P.forEach(p=>{if(mineQB&&p.role==='wr'){const q=px(p.jx??p.x,p.jy??p.y);g.fillStyle=INKS[p.i-1]+'66';dot(g,q[0],q[1],1.05*q[2],.58*q[2]);ring(p,1.05,INK,6);ring(p,1.05,INKS[p.i-1],3.5)}
     else if((p===ctl&&phase==='live'||o===1&&(phase==='set'||calling)&&p.t===0&&p.i===Math.min(save.me,G.num))&&(!b||b.st!=='loose'&&!(b.st==='air'&&o===0))){ring(p,.95,INK,6);ring(p,.95,'#ffd21f',3.5,6.283*(p.cool>0?clamp(1-p.cool/2,0,1):1))}});
@@ -782,12 +797,15 @@ function render(dt){
     tops[p.t+'.'+p.i]=[q[0],q[1]-s*80]});
   const badge=(p,tx,col,k)=>{const t0=tops[p.t+'.'+p.i];if(!t0)return;g.font='italic 800 17px "Barlow Condensed","Arial Narrow",sans-serif';g.textAlign='center';g.textBaseline='alphabetic';const w=Math.max(28,g.measureText(tx).width+16),x=clamp(t0[0],w/2+4,vw-w/2-4),y=t0[1]-14;g.fillStyle=INK;rr(g,x-w/2-2.5,y-16.5,w+5,31,9);g.fillStyle=col;rr(g,x-w/2,y-14,w,26,7);g.fillStyle=k;g.fillText(tx,x-1,y+5)};
   const aim=pd?.aim&&phase==='live'?pd.aim:null,pw0=aim?power(now-pd.t0):0;
-  if(mineQB)P.filter(p=>p.role==='wr').forEach(p=>aim?.q===p?badge(p,THROWS[pw0].n,'#fff',INK):badge(p,'ABC'[p.i-1],INKS[p.i-1],INK));
-  if(aim){const p=aim.q?tops[aim.q.t+'.'+aim.q.i]:null,c=p?[p[0],p[1]-15]:px(aim.x,aim.y),h=clamp((now-pd.t0)/HOLD[1],0,1),r=p?38:30;for(const[w,k,a]of[[13,INK,1],[8,'#ffffff66',1],[8,['#ff5a3c','#ffc52e','#7fe3ff'][pw0],h]]){g.strokeStyle=k;g.lineWidth=w;g.lineCap='round';g.beginPath();g.arc(c[0],c[1],r,-1.57,-1.57+6.283*a);g.stroke()}
-    if(!p){g.font='italic 800 17px "Barlow Condensed","Arial Narrow",sans-serif';g.textAlign='center';g.fillStyle='#fff';g.strokeStyle=INK;g.lineWidth=5;g.strokeText(THROWS[pw0].n,c[0],c[1]+5);g.fillText(THROWS[pw0].n,c[0],c[1]+5)}}
+  const ru=P.find(p=>p.role==='rush');if(phase==='live'&&b.st==='held'&&b.by===P[0]&&t<(o===0||net?lv().count:5)*.8)badge(ru,cnt+' Mississippi',INK,'#fff');
+  if(mineQB){const wr=P.filter(p=>p.role==='wr'&&tops[p.t+'.'+p.i]);moveTags(wr,tops,dt);
+    for(const q of Object.values(tags).sort((a,b)=>(a.p===aim?.q)-(b.p===aim?.q)||a.y-b.y)){const i=q.p.i-1,ax=q.x-q.hx,ay=q.y-q.hy,m=hyp(ax,ay);g.globalAlpha=aim?.q&&aim.q!==q.p?.45:1;
+      if(m>TAGR+9){g.lineCap='round';for(const[w,k]of[[8,INK],[4,INKS[i]]]){g.strokeStyle=k;g.lineWidth=w;g.beginPath();g.moveTo(q.x,q.y);g.lineTo(q.hx,q.hy+6);g.stroke()}}
+      g.fillStyle=INK;dot(g,q.x,q.y,TAGR+3);g.fillStyle=INKS[i];dot(g,q.x,q.y,TAGR);g.fillStyle=INK;g.font='italic 800 27px "Barlow Condensed","Arial Narrow",sans-serif';g.textAlign='center';g.textBaseline='alphabetic';g.fillText('ABC'[i],q.x-1.5,q.y+9.5);g.globalAlpha=1}}else tags={};
+  if(aim){const p=aim.q?tops[aim.q.t+'.'+aim.q.i]:null,tg=aim.q&&tags[aim.q.i],c=tg?[tg.x,tg.y]:p?[p[0],p[1]-15]:px(aim.x,aim.y),h=clamp((now-pd.t0)/HOLD[1],0,1),r=p?33:30;for(const[w,k,a]of[[13,INK,1],[8,'#ffffff66',1],[8,['#ff5a3c','#ffc52e','#7fe3ff'][pw0],h]]){g.strokeStyle=k;g.lineWidth=w;g.lineCap='round';g.beginPath();g.arc(c[0],c[1],r,-1.57,-1.57+6.283*a);g.stroke()}
+    {const c1=p?[c[0],c[1]-(c[1]>150?46:-58)]:c;g.font='italic 800 17px "Barlow Condensed","Arial Narrow",sans-serif';g.textAlign='center';g.fillStyle='#fff';g.strokeStyle=INK;g.lineWidth=5;g.strokeText(THROWS[pw0].n,c1[0],c1[1]+5);g.fillText(THROWS[pw0].n,c1[0],c1[1]+5)}}
   if(o===1&&(phase==='huddle'||phase==='set'||phase==='live')){const y=phase==='live'?ctl:P.find(p=>p.t===0&&p.i===Math.min(save.me,G.num));if(y&&y.t===0&&!(phase==='live'&&(y.leap>0||b.st==='held'&&b.by===y)))badge(y,'You','#ffd21f',INK)}
   if(net&&phase==='live'&&net.ctl&&net.ctl.t===1&&!(o===1&&net.ctl.role==='qb'))badge(net.ctl,NLV.team,'#ffffff',INK);
-  const ru=P.find(p=>p.role==='rush');if(phase==='live'&&b.st==='held'&&b.by===P[0]&&t<(o===0||net?lv().count:5)*.8)badge(ru,cnt+' Mississippi',INK,'#fff');
   if(b&&b.st!=='held'){if(b.st==='air')trail.forEach((q,i)=>{const c=px(q[0],q[1],q[2]);g.fillStyle=`rgba(255,255,255,${i/trail.length*.75})`;dot(g,c[0],c[1],c[2]*.16*(.3+i/trail.length))});
     const c=px(b.x,b.y),z=px(b.x,b.y,b.z),n=b.st==='air'?px(b.x1,b.y1,1):null;g.fillStyle='#123c1488';dot(g,c[0],c[1],c[2]*.36,c[2]*.18);pig(g,z[0],z[1],z[2]*.33,n?Math.atan2(n[1]-z[1],n[0]-z[0])+Math.sin(now*30)*.08:now*6)}
   bits=bits.filter(q=>(q.l-=dt)>0);bits.forEach(q=>{q.x+=q.vx*dt;q.y+=q.vy*dt;q.vz-=11*dt;q.z=Math.max(0,q.z+q.vz*dt);q.a+=dt*6;const c=px(q.x,q.y,q.z);g.save();g.translate(c[0],c[1]);g.rotate(q.a);g.fillStyle=q.c;g.globalAlpha=Math.min(1,q.l*2);g.fillRect(-4.5,-3,9,6);g.restore()});
@@ -912,7 +930,7 @@ if(c.guide&&c.tap==null&&c.t>TAP)c.t=TAP; // the walkthrough waits for you
 let demo=null;
 const fresh=(poss,los)=>({diff:0,num:3,len:3,score:[0,0],drive:poss,poss,los,down:1,aim:poss?L-30:30,wx:demo.n%3===2?2:0,cn:{},seen:[],last:null,st:{plays:0,yds:0,long:0,td:0,ints:0,comp:0,att:0}});
 const finger=(x,y,press)=>{const e=$('finger');if(x==null){e.hidden=true;return}e.hidden=false;e.className=press?'on':'';e.style.transform=`translate(${x}px,${y}px)`};
-const spotOf=q=>{const a=px(q.jx??q.x,q.jy??q.y);return[a[0],a[1]-a[2]*1.5]},midOf=id=>{const b=$(id).getBoundingClientRect();return[b.left+b.width/2,b.top+b.height/2]};
+const spotOf=q=>{if(tags[q.i]?.p===q)return[tags[q.i].x,tags[q.i].y+8];const a=px(q.jx??q.x,q.jy??q.y);return[a[0],a[1]-a[2]*1.5]},midOf=id=>{const b=$(id).getBoundingClientRect();return[b.left+b.width/2,b.top+b.height/2]};
 const words=t=>{if($('dword').textContent!==t)$('dword').textContent=t};
 // put both teams on the field, mid play
 function stage(poss,los,routes){G=fresh(poss,los);form=FORMS[3][0].map(q=>[...q]);lineup(routes||form.map(x=>preset('Go',x[0])),{man:true,cush:2,z:0});snap()}
@@ -1139,7 +1157,7 @@ const resize=()=>{size();if(phase==='huddle'&&!$('sheet').hidden)sizePad()};addE
 const boot=d=>{size();if(d?.G){save.diff=d.G.diff;save.num=d.G.num;save.len=Math.max(0,LENS.findIndex(l=>l.d===(d.G.len||3)));begin(d.G)}else{menu();arrive()}requestAnimationFrame(loop)};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({G:phase==='menu'||phase==='over'||net?null:save.mid}));
 hot?.ready?hot.ready(boot):boot(hot?.data);
-window.BF={get net(){return net},get lk(){return lk},sync,netCall,hike,dial,tutorial,howTo,slide,get demo(){return demo},action,doAct,smash,star:(k,a,d,cam)=>{star(k,a,d);if(cam)cine.cam=cam},cineTap,rollCine,get cine(){return cine},simDrive,toss,huddle:toHuddle,icon:i=>[pX(form[i][0]),pY(form[i][1])],leap,get pk(){return pk},room,get form(){return form},get s(){return{phase,G,P,ball,ctl,t,paused,R0,save,left}},inp,step,newGame,lineup,snap,theirDefense,theirRoutes,theirRead,preset,ROUTES,near,lead,px,player,get g(){return g},set test(v){test=v},go(p){phase=p},set save(o){Object.assign(save,o)}};
+window.BF={get tags(){return tags},get sel(){return sel},lineAt,pY,pX,get net(){return net},get lk(){return lk},sync,netCall,hike,dial,tutorial,howTo,slide,get demo(){return demo},action,doAct,smash,star:(k,a,d,cam)=>{star(k,a,d);if(cam)cine.cam=cam},cineTap,rollCine,get cine(){return cine},simDrive,toss,huddle:toHuddle,icon:i=>[pX(form[i][0]),pY(form[i][1])],leap,get pk(){return pk},room,get form(){return form},get s(){return{phase,G,P,ball,ctl,t,paused,R0,save,left}},inp,step,newGame,lineup,snap,theirDefense,theirRoutes,theirRead,preset,ROUTES,near,lead,px,player,get g(){return g},set test(v){test=v},go(p){phase=p},set save(o){Object.assign(save,o)}};
 }
 </script>
 </body>
