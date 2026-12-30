@@ -85,13 +85,18 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 #call .go{margin-top:6px;border:0;box-shadow:0 5px 0 #7d1a13}
 #menu{position:absolute;inset:0;background:#1a1c22;isolation:isolate}
 #menu button{letter-spacing:0}
-#how{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
-#setup{display:flex;flex-direction:column;gap:7px;margin-bottom:9px}.pick{display:flex;gap:6px;flex:1}
-#menu .pick button{flex:1;height:44px;border-radius:6px;background:rgba(10,12,18,.72);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.42);color:#fff;font-size:22px;font-weight:700;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:5px}
-#menu .pick button[aria-pressed=true]{background:#fff;color:#0c0c10;box-shadow:none;font-weight:900}
-#menu #len button{flex-direction:column;gap:1px;line-height:1;font-size:19px}#len small{font-size:14px;line-height:1;font-weight:700;opacity:.8}.pair{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:700}.pair span:nth-of-type(2){margin-left:4px}
-.pair .pick{flex:1 1 0}#side i{width:24px;height:24px;border-radius:5px;border:2px solid #0c0c10;outline:1px solid #fff8}
-@media(max-height:600px){#setup{gap:5px;margin-bottom:6px}#menu .pick button{height:38px;font-size:20px}#menu #play,#menu #tut{height:56px!important}#menu #tut{font-size:19px!important;line-height:20px!important}#menu #how{height:36px!important}#title{margin-bottom:8px!important}}
+#menu #how{font:600 15px Barlow,system-ui,sans-serif!important;color:#c3c8d2!important}
+#title{margin-bottom:18px!important}
+#setup{display:flex;flex-direction:column;margin-bottom:16px;font-family:Barlow,system-ui,sans-serif}
+.set{display:flex;align-items:center;gap:10px}.set>span{width:78px;flex:none;font-size:15px;font-weight:600;color:#b4bac6}
+.pick{display:flex;flex:3}#num{flex:2}#side{flex:1.15;justify-content:flex-end}
+#menu .pick button{flex:1;height:44px;color:#fff;font-size:16px;font-weight:600;white-space:nowrap;display:grid;place-items:center}
+#menu .pick button b{font-weight:inherit;padding:6px 13px;border-radius:99px}
+#menu .pick button[aria-pressed=true] b{background:#fff;color:#0c0c10;font-weight:700}
+#side i{display:block;width:26px;height:26px;border-radius:50%;opacity:.55}#side [aria-pressed=true] i{opacity:1;box-shadow:0 0 0 2px #0c0c10,0 0 0 4px #fff}
+@media(max-width:400px),(max-height:470px){#menu .pick button b{padding:6px 9px}.set{gap:6px}}
+@media(max-width:345px){#menu .pick button{font-size:15px}#menu .pick button b{padding:6px 7px}.set>span{width:68px;font-size:14px}}
+@media(max-height:600px){#setup{margin-bottom:8px}#menu .pick button{height:38px}#menu #play,#menu #tut{height:56px!important}#menu #tut{font-size:19px!important;line-height:20px!important}#menu #how{height:36px!important}#title{margin-bottom:8px!important}}
 @keyframes hrShow{0%{opacity:1;z-index:2;clip-path:polygon(131% 0,160% 0,160% 100%,103% 100%);animation-timing-function:cubic-bezier(.65,0,.2,1)}4.250%{opacity:1;z-index:2;clip-path:polygon(-6% 0,160% 0,160% 100%,-34% 100%)}24.900%{opacity:1;z-index:2;clip-path:polygon(-6% 0,160% 0,160% 100%,-34% 100%)}25.000%{opacity:1;z-index:1;clip-path:polygon(-6% 0,160% 0,160% 100%,-34% 100%)}29.250%{opacity:1;z-index:1;clip-path:polygon(-6% 0,160% 0,160% 100%,-34% 100%)}29.350%{opacity:0;z-index:0;clip-path:polygon(-6% 0,160% 0,160% 100%,-34% 100%)}100%{opacity:0;z-index:0;clip-path:polygon(-6% 0,160% 0,160% 100%,-34% 100%)}}
 @keyframes hrStripe{0%{clip-path:polygon(131% 0,134% 0,106% 100%,103% 100%);animation-timing-function:cubic-bezier(.65,0,.2,1)}17.000%{clip-path:polygon(-6% 0,-3% 0,-31% 100%,-34% 100%)}100%{clip-path:polygon(-6% 0,-3% 0,-31% 100%,-34% 100%)}}
 @keyframes hrBack{0%{transform:scale(1.02)}29.250%{transform:scale(1.08)}100%{transform:scale(1.08)}}
@@ -104,6 +109,12 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 .hrLeaf{background-image:url(art/leaves.webp)}
 @media (prefers-reduced-motion:reduce){.hr *{animation:none!important}}
 .link{min-height:44px;padding:0 6px;text-decoration:underline;text-underline-offset:3px}
+#show{position:absolute;inset:0;cursor:pointer;-webkit-user-select:none}#show.turn{pointer-events:none}#show button{pointer-events:auto;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:#0c0c10b0;flex:none}
+#dots{position:absolute;top:8px;left:12px;right:12px;display:flex;gap:4px}#dots i{flex:1;height:4px;border-radius:2px;background:#ffffff55;overflow:hidden}#dots b{display:block;height:100%;width:0;background:#fff}
+#dbar{position:absolute;top:20px;left:12px;right:12px;display:flex;gap:8px;align-items:flex-start}#dbar p{margin:0;flex:1;line-height:1}#dtag{display:block;font:800 15px/1.2 Barlow,sans-serif;color:var(--gold)}#dtag:empty{display:none}
+#dword{display:block;font:italic 800 clamp(32px,9.6vw,46px)/.95 "Barlow Condensed","Arial Narrow",sans-serif;color:#fff;-webkit-text-stroke:7px #0c0c10;paint-order:stroke fill;text-transform:uppercase}
+#finger{position:absolute;left:0;top:0;pointer-events:none}#finger svg{position:absolute;left:-18px;top:-2px;transform-origin:18px 4px;transition:transform .09s;filter:drop-shadow(0 4px 3px #0006)}#finger.on svg{transform:scale(.84)}#finger i{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;border:4px solid #fff;opacity:0;transform:scale(.4)}#finger.on i{opacity:.9;transform:scale(1);transition:transform .2s,opacity .1s}
+.demo :is(#hud,#foot,#toast,#splash,.top){visibility:hidden}
 #veil{position:absolute;inset:0;background:#0d1a10d9;display:grid;place-items:center;padding:16px;overflow:auto}
 #veil>div{background:var(--paper);border:3px solid var(--ink);border-radius:16px;padding:22px;width:100%;max-width:400px}
 #veil h2{font-size:48px;text-align:center}
@@ -178,11 +189,10 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 <div aria-hidden="true" style="position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; height: min(76%, 560px); background: linear-gradient(to bottom, rgba(12,14,20,0), rgba(12,14,20,0.80) 50%, rgba(12,14,20,0.95))"></div>
 <div style="position: absolute; z-index: 5; left: 22px; right: 22px; bottom: calc(22px + env(safe-area-inset-bottom)); display: flex; flex-direction: column">
 <h1 id="title" style="margin: 0 0 12px; font-size: 48px; line-height: 0.88; white-space: nowrap; font-optical-sizing: none; font-family: 'Big Shoulders Display', 'Arial Narrow', sans-serif; font-style: normal; font-weight: 900; text-transform: uppercase; letter-spacing: -0.01em"><span>Backyard</span><br><span>Football</span></h1>
-<div aria-hidden="true" style="display: flex; gap: 6px; margin: 0 0 16px"><div style="flex: 1 1 0; height: 3px; background: rgba(255,255,255,0.32); overflow: hidden"><div style="width: 100%; height: 3px; background: #ffffff; transform-origin: 0 50%; transform: scaleX(1); animation: hrFill 20s linear -0.85s infinite both"></div></div><div style="flex: 1 1 0; height: 3px; background: rgba(255,255,255,0.32); overflow: hidden"><div style="width: 100%; height: 3px; background: #ffffff; transform-origin: 0 50%; transform: scaleX(0); animation: hrFill 20s linear 4.15s infinite both"></div></div><div style="flex: 1 1 0; height: 3px; background: rgba(255,255,255,0.32); overflow: hidden"><div style="width: 100%; height: 3px; background: #ffffff; transform-origin: 0 50%; transform: scaleX(0); animation: hrFill 20s linear 9.15s infinite both"></div></div><div style="flex: 1 1 0; height: 3px; background: rgba(255,255,255,0.32); overflow: hidden"><div style="width: 100%; height: 3px; background: #ffffff; transform-origin: 0 50%; transform: scaleX(0); animation: hrFill 20s linear 14.15s infinite both"></div></div></div>
 <div id="setup">
-<div class="pick" id="diff" role="group" aria-label="Difficulty"></div>
-<div class="pick" id="len" role="group" aria-label="Game length, drives for each team"></div>
-<div class="pair"><span>Receivers</span><div class="pick" id="num" role="group" aria-label="Receivers per team"></div><span>Team</span><div class="pick" id="side" role="group" aria-label="Your team"></div></div>
+<div class="set"><span>Difficulty</span><div class="pick" id="diff" role="group" aria-label="Difficulty"></div></div>
+<div class="set"><span>Length</span><div class="pick" id="len" role="group" aria-label="Game length"></div></div>
+<div class="set"><span>Receivers</span><div class="pick" id="num" role="group" aria-label="Receivers per team"></div><div class="pick" id="side" role="group" aria-label="Your team"></div></div>
 </div>
 <div style="display: flex; gap: 8px">
 <button type="button" id="play" style="border: 0; margin: 0; flex: 2 1 0; height: 70px; border-radius: 6px; background: #d2000d; color: #ffffff; font-size: 38px; font-weight: 900; text-transform: uppercase">Play</button>
@@ -192,6 +202,8 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 <button type="button" id="how" style="border: 0; margin: 0; height: 44px; padding: 0; background: transparent; color: #ffffff; font-size: 21px; font-weight: 700">How to play</button>
 </div></div></div>
 </section>
+<section id="show" hidden aria-live="polite"><div id="dots" aria-hidden="true"></div><div id="dbar"><p><span id="dtag"></span><b id="dword"></b></p><button id="dn2" aria-label="Next"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M7 4l8 7-8 7" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="dx" aria-label="Close"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M5 5l12 12M17 5L5 17" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg></button></div>
+<div id="finger" hidden aria-hidden="true"><i></i><svg width="62" height="75" viewBox="-3 -3 50 60"><path d="M15 2c3 0 5 2 5 5v16l14 4c5 1 7 5 6 9l-3 12c-1 4-4 6-8 6H19c-4 0-6-1-8-4L2 36c-2-3 0-6 3-6 2 0 3 1 5 3V7c0-3 2-5 5-5z" fill="#fff" stroke="#0c0c10" stroke-width="3" stroke-linejoin="round"/></svg></div></section>
 <div id="turn"><p class="big" style="font-size:30px">Turn your phone upright to play</p></div>
 <section id="veil" hidden><div id="panel" role="dialog" aria-modal="true"></div></section>
 <script>
@@ -230,8 +242,8 @@ try{Object.assign(save,JSON.parse(localStorage.getItem('bf2')||'{}'))}catch(e){}
 const store=()=>{try{localStorage.setItem('bf2',JSON.stringify(save))}catch(e){}};
 /* ---------- sound ---------- */
 let AC;const wake=()=>{if(save.mute)return;try{AC??=new (window.AudioContext||webkitAudioContext)();AC.resume()?.catch?.(()=>{})}catch(e){}};
-const tone=(f,d,type='triangle',v=.15,to=f,at=0)=>{if(!AC||save.mute)return;const t=AC.currentTime+at,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)};
-const hiss=(d,v,f)=>{if(!AC||save.mute)return;const n=AC.sampleRate*d|0,b=AC.createBuffer(1,n,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(R()*2-1)*Math.sin(Math.PI*i/n);const s=AC.createBufferSource(),q=AC.createBiquadFilter(),g=AC.createGain();q.type='bandpass';q.frequency.value=f;g.gain.value=v;s.buffer=b;s.connect(q).connect(g).connect(AC.destination);s.start()};
+const tone=(f,d,type='triangle',v=.15,to=f,at=0)=>{if(!AC||save.mute||demo&&!demo.cur?.turn)return;const t=AC.currentTime+at,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)};
+const hiss=(d,v,f)=>{if(!AC||save.mute||demo&&!demo.cur?.turn)return;const n=AC.sampleRate*d|0,b=AC.createBuffer(1,n,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(R()*2-1)*Math.sin(Math.PI*i/n);const s=AC.createBufferSource(),q=AC.createBiquadFilter(),g=AC.createGain();q.type='bandpass';q.frequency.value=f;g.gain.value=v;s.buffer=b;s.connect(q).connect(g).connect(AC.destination);s.start()};
 const sfx={hike(){tone(330,.09,'square',.06);tone(495,.12,'square',.06,495,.1)},toss(){hiss(.25,.3,1400)},grab(){tone(190,.1,'sine',.35,90);tone(720,.1,'triangle',.1,900,.05)},bump(){tone(120,.16,'sine',.5,45);hiss(.12,.4,300)},juke(){tone(420,.14,'triangle',.14,840)},miss(){tone(260,.25,'triangle',.12,130)},yay(){hiss(1.3,.5,1100);[523,659,784,1047].forEach((f,i)=>tone(f,.22,'triangle',.14,f,i*.1))},boo(){[330,294,247].forEach((f,i)=>tone(f,.25,'triangle',.12,f,i*.17))},bell(){[0,.45,.9].forEach(a=>{tone(1318,.6,'sine',.16,1310,a);tone(2637,.4,'sine',.06,2620,a)})},woof(){tone(300,.1,'sawtooth',.09,140);tone(280,.12,'sawtooth',.09,120,.17)}};
 
 
@@ -277,7 +289,7 @@ const flight=(x,y,k)=>Math.max(.28,hyp(x-ball.by.x,y-ball.by.y)/THROWS[k].v);
 function lead(q,k){let T=.5,e;for(let i=0;i<5;i++){e=ahead(q,T);T=flight(e[0],e[1],k)}return[e[0],e[1],T]}
 // Throw at a spot. Nothing is decided here: the ball flies and whoever gets to it, gets it.
 function toss(q,x,y,k){
-  const b=ball.by,d=hyp(x-b.x,y-b.y),hot=near(opp(b),b.x,b.y).d<1.8?.03:0,run=hyp(b.vx,b.vy)*.006,w=d*(THROWS[k].wob+hot+run+(G.wx===2?.003:0)),g=()=>(R()+R()-1)*w*1.6;
+  const b=ball.by,d=hyp(x-b.x,y-b.y),hot=near(opp(b),b.x,b.y).d<1.8?.03:0,run=hyp(b.vx,b.vy)*.006,w=d*(THROWS[k].wob+hot+run+(G.wx===2?.003:0)),g=()=>demo?0:(R()+R()-1)*w*1.6;
   x=clamp(x+g(),.2,W-.2);y=clamp(y+g(),-EZ+.3,L+EZ-.3);const T=flight(x,y,k),h=THROWS[k].up+THROWS[k].per*d;
   ball={st:'air',x0:b.x,y0:b.y,x1:x,y1:y,x:b.x,y:b.y,z:2.1,t:0,T,h,q,k,v:d/T,from:b};b.throwT=.35;sfx.toss();
   P.forEach(p=>{if(p.t!==b.t)p.react=Math.max(.1,(p.t?lv().lag:.35)*(p.zone?.95:p.role==='rush'?1:1.05)+p.quick)});
@@ -379,7 +391,7 @@ function step(dt){
   else if(H&&H.t===1){const n=near(P.filter(p=>p.t===0&&p.stun<=0),H.x,H.y);if(n&&(!ctl||ctl.t||ctl.stun>0||!inp.drag))ctl=n.q}
   pk=o===1&&ctl&&!test&&ball.st==='air'&&ctl.stun<=0&&!(ctl.leap>0)?chance(ctl):null;
   if(H&&H.t===0)ctl=H;
-  if(!test&&!cine){moment(H,F);if(cine)return}
+  if(!test&&!demo&&!cine){moment(H,F);if(cine)return}
   for(const p of P){
     if(p.stun>0){go(p,0,0,0,dt);continue}
     if(p.hit>0){if(H&&H.t!==p.t){const x=H.x+H.vx*.12-p.x,y=H.y+H.vy*.12-p.y;if(hyp(H.x-p.x,H.y-p.y)<1.1){smash(p,H);return}go(p,x,y,1,dt)}else p.hit=.001;continue}
@@ -424,7 +436,7 @@ function cover(p,dt,F){if(p.role==='rush')return go(p,0,0,0,dt);
 let toastT;
 function say(a,b='',s=1){if(test)return;const e=$('toast');e.textContent=a;if(b){const m=document.createElement('small');m.textContent=b;e.append(m)}e.classList.remove('on');void e.offsetWidth;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),s*1000)}
 const HINTS={throw:'Tap a receiver to lob it. Hold longer to throw harder',run:'Drag anywhere to steer',juke:'Tap to juke',chase:'Drag to move your player',pick:'Green is a pick, a bit off is a swat'};
-let learned={};function learn(k){const id=G.drive+'.'+G.down;if(test||learned[k]===id)return;learned[k]=id;save.hints[k]=(save.hints[k]||0)+1}
+let learned={};function learn(k){const id=G.drive+'.'+G.down;if(test||demo||learned[k]===id)return;learned[k]=id;save.hints[k]=(save.hints[k]||0)+1}
 const ORD=['','1st','2nd','3rd','4th'],down=()=>ORD[G.down]+' & '+(G.aim===L&&G.aim-far()<=10?'goal':Math.max(1,Math.round(G.aim-far())));
 function hud(){if(test)return;$('s0').textContent=G.score[0];$('s1').textContent=G.score[1];$('dn').textContent=down();const n=Math.floor(G.drive/2)+1;$('dv').textContent=(G.poss?lv().team+' ball':'Your ball')+(n>drives()?', overtime':', drive '+n+' of '+drives());$('bar').innerHTML=`<i style="width:${far()/L*100}%"></i>`+STOPS.map(s=>`<u style="left:${s/L*100}%"></u>`).join('')}
 function ui(){ // show only what this moment needs
@@ -519,22 +531,21 @@ function panel(h,k=''){$('panel').className=k;$('panel').innerHTML=h;$('veil').h
 const close=()=>{$('veil').hidden=true};
 function menu(){inp.drag=false;cine=null;document.body.classList.remove('cine');phase='menu';paused=false;P=[];ball=null;bits=[];G=null;close();ui();$('toast').classList.remove('on');$('menu').hidden=false;colors();
   $('play').textContent=resume()?'Keep playing':'Play';$('play').style.fontSize=resume()?'30px':'38px';const set=(k,v)=>{save[k]=v;store();menu()};
-  seg('diff',LEVELS.map(l=>l.n),save.diff,i=>set('diff',i));seg('len',LENS.map(l=>l.n+' <small>'+l.d+' drives</small>'),save.len,i=>set('len',i));seg('num',['2','3'],save.num-2,i=>set('num',i+2));
+  seg('diff',LEVELS.map(l=>`<b>${l.n}</b>`),save.diff,i=>set('diff',i));seg('len',LENS.map(l=>`<b>${l.n}</b>`),save.len,i=>set('len',i));seg('num',['<b>2</b>','<b>3</b>'],save.num-2,i=>set('num',i+2));
   seg('side',['Red','Blue'].map((n,i)=>`<i role="img" aria-label="${n}" style="background:linear-gradient(110deg,${SHIRTS[i]} 60%,${KITS[SHIRTS[i]].num} 60%)"></i>`),save.side,i=>set('side',i));fit()}
 // the title is as big as the screen allows: measured, because phones draw this font at different widths
 function fit(){const h=$('title');if($('menu').hidden)return;h.style.fontSize='100px';const w=Math.max(...[...h.querySelectorAll('span')].map(e=>e.getBoundingClientRect().width)),col=h.parentElement,room=col.clientWidth;h.style.fontSize='0px';const rest=col.offsetHeight;
-  h.style.fontSize=Math.max(24,Math.min(room*.97/w*100,(innerHeight-rest-innerHeight*.3)/1.76,118))+'px'}
+  h.style.fontSize=Math.max(24,Math.min(room*.8/w*100,(innerHeight-rest-innerHeight*.34)/1.76,96))+'px'}
 addEventListener('resize',()=>fit());document.fonts?.ready.then(fit);document.fonts?.addEventListener?.('loadingdone',fit);
 const resume=()=>save.mid&&save.mid.diff===save.diff&&save.mid.num===save.num&&(save.mid.len||3)===LENS[save.len].d?save.mid:null;
 function begin(mid){$('menu').hidden=true;close();paused=false;bits=[];focus=null;if(mid){G=mid;G.wx??=0;if(!G.last?.form)G.last=null;toHuddle(true)}else newGame();paintBack();colors()}
 $('play').onclick=()=>{wake();begin(resume())};
-const RULES='<ul><li><b>Draw a route</b> for each receiver, or tap a ready-made one. Tap a player to wipe their route. <b>Press and hold</b> a player to drag them where you want them to line up.</li><li>Hit <b>Hike</b>, then <b>tap a receiver for a lob</b>. Hold a little longer for a medium throw, longer still for a <b>bullet</b>. Open grass works too.</li><li>After the catch, drag to steer and tap to juke.</li><li>On defense you play one defender. Drag to roam, let go and they do their job. When the ball is close, hit <b>Swat or pick</b> as the ring closes: green is a pick, a bit off is a swat. Near the runner the same button is a <b>Big hit</b>. Miss and you end up on the grass.</li><li><b>Big moments</b> slow down. Tap as the ring closes to win the jump ball, the juke or the hit.</li><li>Four tries to reach the yellow line. Two first downs, then the end zone. No kicking.</li></ul>';
 $('tut').onclick=()=>{wake();tutorial()};
-$('how').onclick=()=>{panel('<h2>How to play</h2>'+RULES+'<button class="go" id="ok">Got it</button>');$('ok').onclick=close};
-function pause(){if(phase==='menu'||phase==='tut'||phase==='over'||paused)return;paused=true;inp.drag=false;
+$('how').onclick=()=>howTo();
+function pause(){if(demo||phase==='menu'||phase==='tut'||phase==='over'||paused)return;paused=true;inp.drag=false;
   $('panel').className='pz';const n=Math.floor(G.drive/2)+1,sw=(id,t,v)=>`<button class="opt" id="${id}"><span>${t}</span><b>${v}</b></button>`;
   const draw=()=>{panel(`<h2>Paused</h2><div class="sc"><i style="background:${SHIRTS[save.side]}"></i><span>You</span><b>${G.score[0]}</b><b>${G.score[1]}</b><span>${lv().team}</span><i style="background:${foe()}"></i></div><p>${n>drives()?'Overtime':'Drive '+n+' of '+drives()}, ${down()}</p><button class="go" id="ok">Resume</button>${sw('snd','Sound',save.mute?'Off':'On')}${sw('dsim','Defense',save.sim?'Sim every drive':'I play it')}${sw('wx','Weather',WX[G.wx||0])}${sw('how2','How to play','')}<button class="opt quit" id="quit"><span>Quit to main menu</span></button>`,'pz');
-    $('ok').onclick=()=>{close();paused=false;if(save.sim&&G.poss&&phase==='huddle')simDrive()};$('snd').onclick=()=>{save.mute=!save.mute;store();wake();draw()};$('dsim').onclick=()=>{save.sim=!save.sim;store();draw()};$('wx').onclick=()=>{G.wx=((G.wx||0)+1)%3;if(save.mid)save.mid.wx=G.wx;store();paintBack();draw()};$('how2').onclick=()=>{panel('<h2>How to play</h2>'+RULES+'<button class="go" id="ok">Back</button>');$('ok').onclick=draw};$('quit').onclick=menu};draw()}
+    $('ok').onclick=()=>{close();paused=false;if(save.sim&&G.poss&&phase==='huddle')simDrive()};$('snd').onclick=()=>{save.mute=!save.mute;store();wake();draw()};$('dsim').onclick=()=>{save.sim=!save.sim;store();draw()};$('wx').onclick=()=>{G.wx=((G.wx||0)+1)%3;if(save.mid)save.mid.wx=G.wx;store();paintBack();draw()};$('how2').onclick=()=>howTo(draw);$('quit').onclick=menu};draw()}
 $('pause').onclick=$('pause2').onclick=pause;document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 function showEnd(win){if(test)return;const s=G.st,up=win&&G.diff<2;if(win)for(let i=0;i<4;i++)party({x:rnd(3,W-3),y:focus+rnd(2,16)});
   setTimeout(()=>{if(phase!=='over')return;panel(`<h2>${win?'You win!':'Final'}</h2><div class="big">${G.score[0]} to ${G.score[1]}</div><p>${win?'You beat '+lv().team+'.':'You lost to '+lv().team+' this time.'}</p><dl><dt>Completions</dt><dd>${s.comp} of ${s.att}</dd><dt>Yards</dt><dd>${s.yds}</dd><dt>Longest play</dt><dd>${s.long}</dd><dt>Interceptions grabbed</dt><dd>${s.ints}</dd></dl><button class="go" id="again">${up?'Try '+LEVELS[G.diff+1].n.toLowerCase():'Rematch'}</button><button class="go alt" id="home">Main menu</button>`);
@@ -554,7 +565,7 @@ const up=e=>{if(!pd||pd.id!==e.pointerId)return;if(!pd.d&&!pd.held&&!cine&&e.typ
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 const KD={ArrowUp:[0,1],w:[0,1],ArrowDown:[0,-1],s:[0,-1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]};
 const kd=()=>{let x=0,y=0;for(const k in keys)if(keys[k]&&KD[k]){x+=KD[k][0];y+=KD[k][1]}inp.drag=!!(x||y);inp.dx=x;inp.dy=y};
-addEventListener('keydown',e=>{if(phase==='menu')return;if(e.key==='p'||e.key==='Escape'){if(paused)$('ok')?.click();else pause();return}
+addEventListener('keydown',e=>{if(demo)return demoKey(e);if(phase==='menu')return;if(e.key==='p'||e.key==='Escape'){if(paused)$('ok')?.click();else pause();return}
   if(paused||phase==='over')return;if(phase==='break'&&(e.key===' '||e.key==='Enter')){e.preventDefault();return openUp()}
   if(KD[e.key]&&phase==='live'){keys[e.key]=1;kd();e.preventDefault()}
   else if(e.key===' '&&phase==='set'&&!e.repeat){e.preventDefault();$('hike').onclick()}
@@ -780,7 +791,7 @@ function render(dt){
 let cine=null,rolled={},pano=null,panoK='';const RING=.25,TAP=1.1,HIT=.22,CUTAT=1.75,ENDAT=2.6,PT=1.65; // PT: where the tap falls in the choreography. seconds, the same for every big play: when the ring appears, when to tap, how long after that contact comes, when it freezes, when play goes on
 const RIVAL=[.27,.19,.13]; // how sloppy the other player's timing is
 // about once a drive, more likely when it matters
-function big(kind,y){if(test||cine||rolled[kind]||paused)return false;rolled[kind]=1;G.cn??={};const late=G.drive>=drives()*2-2,n=G.cn[G.drive]||0;if(n>=(late?2:1))return false;const hot=late||G.down>=3||(G.poss?y<=0:y>=L);
+function big(kind,y){if(demo||test||cine||rolled[kind]||paused)return false;rolled[kind]=1;G.cn??={};const late=G.drive>=drives()*2-2,n=G.cn[G.drive]||0;if(n>=(late?2:1))return false;const hot=late||G.down>=3||(G.poss?y<=0:y>=L);
   return R()<(kind==='meet'?(hot?.75:.55):hot?.95:.65)}
 function star(kind,A,D){ // A has the ball or wants it, D is trying to stop them
   G.cn[G.drive]=(G.cn[G.drive]||0)+1;const mineA=A.t===0,cam=any(kind==='jump'?['low','orbit','side2']:kind==='dive'?['side','low']:['low','shoulder','orbit']);
@@ -877,30 +888,61 @@ function drawCine(dt){const c=cine,T=c.t,live=T<TAP?T*PT/TAP:Math.min(T,CUTAT)-T
   if(T>RING&&T<TAP+HIT+.12){const X=mx,Y=vh-bar-74,left=TAP-T,tp=c.tap,err=tp==null?null:tp-TAP,col=err==null?(Math.abs(left)<.1?'#4fe08a':'#ffc52e'):Math.abs(err)<.1?'#4fe08a':Math.abs(err)<.24?'#ffc52e':'#ff6a55';
     g.fillStyle=INK;dot(g,X,Y,43);g.fillStyle=col;dot(g,X,Y,37);g.fillStyle=INK;g.font='italic 800 '+(err==null?30:21)+'px '+F;g.fillText(err==null?'Tap!':Math.abs(err)<.1?'Perfect':err<0?'Early':'Late',X-1,Y+1);
     const rr2=39+Math.max(-3,(tp==null?left:TAP-tp)*90);for(const[w,q]of[[10,INK],[5,'#fff']]){g.strokeStyle=q;g.lineWidth=w;g.beginPath();g.arc(X,Y,Math.max(34,rr2),0,7);g.stroke()}
-    if(((save.hints.cine||0)<3||c.done)&&err==null){g.font='800 16px Barlow,sans-serif';g.fillStyle='#fff';g.fillText(c.guide&&T>=TAP-.03?'Now! Tap anywhere':'Tap anywhere as the ring closes',X,vh-bar/2)}}
+    if(!demo&&(save.hints.cine||0)<3&&err==null){g.font='800 16px Barlow,sans-serif';g.fillStyle='#fff';g.fillText('Tap as the ring closes',X,vh-bar/2)}}
   if(frozen){const p=calm?1:1+Math.max(0,.18-fz)*4;let fs=Math.min(vw*.21,110);g.font=`italic 800 ${fs}px ${F}`;const wd=g.measureText(c.big).width;if(wd>vw*.9)fs*=vw*.9/wd;g.save();g.translate(mx,vh-bar-fs*.95);g.rotate(-.045);g.scale(p,p);g.font=`italic 800 ${fs}px ${F}`;g.strokeStyle=INK;g.lineWidth=fs*.2;g.strokeText(c.big,0,0);g.fillStyle=c.good?'#ffd21f':'#fff';g.fillText(c.big,0,0);g.restore();
-    g.font='800 18px Barlow,sans-serif';g.fillStyle='#fff';g.fillText(c.sub,mx,vh-bar/2);if(fz<.12&&!calm){g.fillStyle=`rgba(255,255,255,${.85-fz*7})`;g.fillRect(-30,-30,vw+60,vh+60)}}
+    g.font='800 18px Barlow,sans-serif';g.fillStyle='#fff';if(!demo)g.fillText(c.sub,mx,vh-bar/2);if(fz<.12&&!calm){g.fillStyle=`rgba(255,255,255,${.85-fz*7})`;g.fillRect(-30,-30,vw+60,vh+60)}}
   g.textBaseline='alphabetic'}
 function rollCine(dt){const c=cine,a=c.t;c.t+=dt;if(c.guide&&c.tap==null&&c.t>TAP)c.t=TAP; // the walkthrough waits for you
-  if(!c.res&&c.t>=TAP+.1&&(c.tap!=null||c.t>=TAP+HIT-.02))settle();if(!c.res&&c.t>=TAP+HIT-.02)settle();if(a<CUTAT&&c.t>=CUTAT&&!calm)shake=.35;if(c.t>=ENDAT){save.hints.cine=(save.hints.cine||0)+1;curtain()}}
-/* ---------- big play tutorial ---------- */
-const LESSONS=[
- {k:'jump',me:0,t:'Jump ball',h:'You are the receiver. The ball is coming down and a defender wants it too.',d:'A ring closes around the button. Tap anywhere as it shuts. It takes the same time on every big play. This first one waits for you.',guide:1,win:'You went up and took it.',lose:'They timed it better than you.'},
- {k:'jump',me:0,t:'Now at full speed',h:'Same play, but nothing waits this time.',d:'Green always wins it. Early or late, and it gets swatted or picked off.',win:'That is a moss.',lose:'Watch the ring, not the ball.'},
- {k:'dive',me:0,t:'Lay out',h:'The throw is a step too far. You can still get there.',d:'Tap as the ring shuts to stretch out for it.',win:'Full stretch, hands under it.',lose:'It got away from your fingers.'},
- {k:'meet',me:0,t:'Break some ankles',h:'You have the ball and there is one defender left.',d:'Tap as the ring shuts to cut. Miss and you get laid out.',win:'They are still looking for you.',lose:'You cut too early or too late.'},
- {k:'jump',me:1,t:'Take it away',h:'Now you are the defender. Do not get mossed.',d:'Perfect timing is a pick. A little off is a swat.',win:'No catch today.',lose:'You got mossed. It happens.'},
- {k:'meet',me:1,t:'Big hit',h:'They have the ball and you are the last one back.',d:'Tap as the ring shuts to drop them.',win:'Right through them.',lose:'They shook you.'}];
-function tutorial(){G={diff:0,num:3,score:[0,0],drive:0,poss:0,los:20,down:1,aim:30,wx:0,cn:{},seen:[],st:{}};phase='tut';ui();lesson(0)}
-function lesson(n){$('menu').hidden=false;const L=LESSONS[n],leave=()=>{G=null;menu()};if(!L){save.hints.tut=1;store();panel(`<h2>One button on defense</h2><p>Between big moments, the button on the right changes with the play.</p><ul><li><b>Switch</b> moves you to the defender closest to the ball.</li><li><b>Swat or pick</b> shows when a throw is in reach. Green is a pick, a bit off is a swat.</li><li><b>Big hit</b> shows near the runner. Land it and they go flying. Miss and you are on the grass.</li></ul><button class="go" id="ok">Done</button>`);$('ok').onclick=leave;return}
-  const run=()=>{$('menu').hidden=true;close();wake();G.wx=n%3;const mk=(tm,i)=>({t:tm,i,x:C,y:20,vx:0,vy:0,...look(tm,i)}),A=mk(L.me,1),D=L.k==='dive'?null:mk(1-L.me,2);G.poss=L.me;P=[A,D].filter(Boolean);ball={st:'air',x1:C,y1:20};star(L.k,A,D);cine.rival=.17;cine.guide=L.guide;
-    cine.done=c=>{$('menu').hidden=false;panel(`<h2>${c.good?'Nice!':'Not quite'}</h2><p>${c.tap==null?'You have to tap before the ring is gone.':c.good?L.win:L.lose}</p><button class="go" id="ok">${c.good?n<LESSONS.length-1?'Next':'Last thing':'Try again'}</button><button class="go alt" id="sk">${c.good?'Play it again':'Skip ahead'}</button>`);$('ok').onclick=()=>c.good?lesson(n+1):run();$('sk').onclick=()=>c.good?run():lesson(n+1)}};
-  panel(`<p style="margin:0">${n+1} of ${LESSONS.length}</p><h2>${L.t}</h2><p>${L.h}</p><p><b>${L.d}</b></p><button class="go" id="ok">Try it</button><button class="go alt" id="sk">Back to menu</button>`);$('ok').onclick=run;$('sk').onclick=leave}
+  if(!c.res&&c.t>=TAP+.1&&(c.tap!=null||c.t>=TAP+HIT-.02))settle();if(!c.res&&c.t>=TAP+HIT-.02)settle();if(a<CUTAT&&c.t>=CUTAT&&!calm)shake=.35;if(c.t>=ENDAT){if(!demo)save.hints.cine=(save.hints.cine||0)+1;curtain()}}
+/* ---------- tutorials you watch: the real game plays itself, with a finger showing what to do ---------- */
+let demo=null;
+const fresh=(poss,los)=>({diff:0,num:3,len:3,score:[0,0],drive:poss,poss,los,down:1,aim:poss?L-30:30,wx:demo.n%3===2?2:0,cn:{},seen:[],last:null,st:{plays:0,yds:0,long:0,td:0,ints:0,comp:0,att:0}});
+const finger=(x,y,press)=>{const e=$('finger');if(x==null){e.hidden=true;return}e.hidden=false;e.className=press?'on':'';e.style.transform=`translate(${x}px,${y}px)`};
+const spotOf=q=>{const a=px(q.jx??q.x,q.jy??q.y);return[a[0],a[1]-a[2]*1.5]},midOf=id=>{const b=$(id).getBoundingClientRect();return[b.left+b.width/2,b.top+b.height/2]};
+const words=t=>{if($('dword').textContent!==t)$('dword').textContent=t};
+// put both teams on the field, mid play
+function stage(poss,los,routes){G=fresh(poss,los);form=FORMS[3][0].map(q=>[...q]);lineup(routes||form.map(x=>preset('Go',x[0])),{man:true,cush:2,z:0});snap()}
+const away=(...keep)=>P.forEach((p,i)=>{if(!keep.includes(p)&&p.role!=='qb'){p.x=i%2?1.2:W-1.2;p.y=G.poss?3+i:L-2-i;p.vx=p.vy=0;if(p.t!==G.poss)p.stun=99}});
+function close2(k,me,auto,guide){phase='tut';G=fresh(me,20);const mk=(tm,i)=>({t:tm,i,x:C,y:20,vx:0,vy:0,...look(tm,i)}),A=mk(k==='meet'&&me?1:me?1:0,1),D=k==='dive'?null:mk(1-A.t,2);P=[A,D].filter(Boolean);ball={st:'air',x1:C,y1:20};star(k,A,D);cine.rival=.17;cine.guide=guide;cine.auto=auto;
+  cine.done=c=>{if(!demo)return;if(auto)return slide(demo.n+1);if(c.good)return slide(demo.n+1);demo.miss=1;words('Try again');close2(k,me,auto,guide)}}
+const tapCine=()=>{if(!cine)return finger();const x=vw/2+4,y=vh-vh*.105-66,T=cine.t;if(cine.auto){if(T>=TAP&&cine.tap==null)cineTap();finger(...(T<.2||T>TAP+.35?[]:[x,y+(1-clamp(T/.8,0,1))*60,T>TAP-.04]))}
+  else if(cine.guide&&T>=TAP-.01&&cine.tap==null)finger(x,y,Math.sin(now*7)>0);else finger()};
+const watch=(t,k,me)=>({t,tag:'Watch',d:ENDAT,cine:1,init(){close2(k,me,true)},tick:tapCine}),turn=(t,k,me,guide)=>({t,tag:'Your turn',d:ENDAT,cine:1,turn:1,init(){close2(k,me,false,guide)},tick:tapCine});
+const HOWTO=[
+ {t:'Draw your routes',d:4.6,init(){G=fresh(0,12);form=FORMS[3][0].map(q=>[...q]);P=[];lineup([],{man:true,cush:2});phase='huddle';ui();$('splash').classList.remove('on')},
+  tick(u){left=CLOCK;const R=[[0,.5,1.9,[[-8.5,0],[-8.5,8],[1,13],[-6,19]]],[1,2.3,3.5,[[8.5,0],[8.5,6],[-1,9.5]]]];let on=null;
+   for(const[i,a,b,w]of R){if(u>=b){R0[i]=w.slice(1);if(pen?.i===i)pen=null}else if(u>=a){let k=(u-a)/(b-a)*w.reduce((s,q,j)=>j?s+hyp(q[0]-w[j-1][0],q[1]-w[j-1][1]):0,0),pts=[],p=w[0];for(let j=1;j<w.length;j++){const d=hyp(w[j][0]-w[j-1][0],w[j][1]-w[j-1][1]);if(k<=0)break;const m=Math.min(1,k/d);p=[lerp(w[j-1][0],w[j][0],m),lerp(w[j-1][1],w[j][1],m)];pts.push(p);k-=d}sel=i;pen={i,on:true,move:false,pts};on=[p,1]}}
+   if(!on)on=[u<.5?R[0][3][0]:u<2.3?[lerp(-6,8.5,clamp((u-1.95)/.3,0,1)),lerp(19,0,clamp((u-1.95)/.3,0,1))]:null,0];
+   if(on[0]){const b=pad.getBoundingClientRect();finger(b.left+pX(on[0][0]),b.top+pY(on[0][1]),on[1])}else{const m=midOf('ready');finger(m[0],m[1],u>4)}drawPad()}},
+ ...[['Tap to lob it',.12],['Hold to throw harder',.75]].map(([t,hold],n)=>({t,d:n?3.4:3.9,init(){stage(0,12,[[[-8.5,20]],[[8.5,6],[-3,11]],[[3.4,3],[12,5]]]);for(const p of P)if(p.role==='cb'){p.y+=11;p.x=lerp(p.x,5,.6);p.man=P[1]}for(let i=0;i<40;i++)step(1/60)},
+  tick(u){const q=P[2],s=spotOf(q),a=.75,b=a+hold;if(u<a)finger(s[0],s[1]+(1-u/a)*70);else if(u<b){pd??={id:'demo',aim:{q},t0:now};finger(s[0],s[1],1)}else if(!this.go){this.go=1;inp.tap={q,k:n?0:2};pd=null;finger(s[0],s[1])}else if(u>b+.35)finger();if(ball.st==='held'&&ball.by===q&&!q.down){inp.drag=true;inp.dx=.45;inp.dy=1}}})),
+ {t:'Drag to run',d:4.2,init(){stage(0,12);const q=P[1],d=P.at(-1);away(q,d);q.x=9;q.y=17;q.vy=5;d.x=14;d.y=29;d.stun=0;ball={st:'held',by:q,caught:true};ctl=q},
+  tick(u){const q=P[1],d=P.at(-1),X=vw*.3,Y=vh*.74,near2=hyp(q.x-d.x,q.y-d.y);if(!this.go&&near2<1.85){this.go=u;pd=null;inp.drag=false;inp.tap={x:0,y:0};words('Tap to juke')}
+   if(this.go&&u<this.go+.3)return finger(X+70,Y-70,1);const a=this.go?-.5:u<.7?.75:Math.atan2(d.x-q.x,d.y-q.y),dx=Math.sin(a)*44,dy=-Math.cos(a)*44;inp.drag=true;inp.dx=dx;inp.dy=-dy;pd={id:'demo',x:X,y:Y,kx:X+dx,ky:Y+dy,d:true};finger(X+dx,Y+dy,1);if(this.go&&u>this.go+1.4){inp.drag=false;pd=null;finger()}}},
+ {t:'Tap on green to pick it off',d:3.7,init(){stage(1,26);const r=P[1],c=P.find(p=>p.role==='cb');away(r,c);r.x=11;r.y=18;c.x=12.4;c.y=13;c.stun=0;r.route=[[11,8]];r.wp=0;ctl=c;ball.aiT=99;P[0].x=C},
+  tick(u){const c=ctl;if(!this.go&&u>.35){this.go=1;toss(P[1],10.5,11.5,2);c.x=11.6;c.y=10.9;c.vx=c.vy=0}const m=midOf('pick');if(pk&&pk.e<=.24&&!this.hit){this.hit=u;leap()}finger(...(u<.4||this.hit&&u>this.hit+.3||$('pick').hidden?[]:[m[0],m[1]+8,!!this.hit]))}},
+ {t:'Tap for a big hit',d:3,init(){stage(1,28);const r=P[2],c=P.find(p=>p.role==='cb');away(r,c);r.x=15;r.y=22;r.vy=-5;c.x=12.5;c.y=12;c.stun=0;ball={st:'held',by:r,caught:true};ctl=c;t=5},
+  tick(u){const r=P[2],c=ctl,m=midOf('pick'),d=hyp(r.x-c.x,r.y-c.y);if(!this.hit){inp.drag=true;inp.dx=r.x-c.x;inp.dy=r.y-c.y;if(d<2.9){this.hit=u;inp.drag=false;doAct()}}finger(...($('pick').hidden||!this.hit&&action()!=='hit'||this.hit&&u>this.hit+.3?[]:[m[0],m[1]+8,!!this.hit]))}},
+ {...watch('Big play? Tap on green','jump',0),tag:''}];
+const BIGPLAYS=[watch('Moss it','jump',0),turn('Moss it','jump',0,1),watch('Lay out','dive',0),turn('Lay out','dive',0),watch('Break ankles','meet',0),turn('Break ankles','meet',0),watch('Defend it','jump',1),turn('Defend it','jump',1),watch('Big hit','meet',1),turn('Big hit','meet',1)];
+const SHOWN=['hud','sheet','call','foot','hike','dctl','menu','veil'];
+function show(slides,done){if(demo)return;wake();const was={phase,G,P,ball,ctl,pk,t,deadT,paused,cnt,form,call,R0,sel,left,scene,focus,camX,cMid,cam,rolled,myWay,cine,auto0,trail,bits},vis=SHOWN.map(i=>$(i).hidden);
+  demo={slides,done,back(){({phase,G,P,ball,ctl,pk,t,deadT,paused,cnt,form,call,R0,sel,left,scene,focus,camX,cMid,rolled,myWay,cine,auto0,trail,bits}=was);setCam(was.cam);SHOWN.forEach((i,n)=>$(i).hidden=vis[n])}};
+  document.body.classList.add('demo');$('menu').hidden=$('veil').hidden=true;$('show').hidden=false;paused=false;$('dots').innerHTML=slides.map(()=>'<i><b></b></i>').join('');$('dx').focus({preventScroll:true});slide(0)}
+function slide(n){const S=demo.slides,s=S[n];if(n>=S.length)return endShow();n=Math.max(0,n);demo.n=n;demo.u=0;demo.miss=0;demo.cur=Object.assign(Object.create(S[n]),{go:0,hit:0});
+  cine=null;document.body.classList.remove('cine');inp.drag=false;inp.tap=null;pd=pen=pk=null;trail=[];bits=[];focus=null;scene=null;auto0=null;shake=0;finger();for(const i of['hud','sheet','call','foot','dctl'])$(i).hidden=true;
+  words(S[n].t);$('dtag').textContent=S[n].tag||'';$('show').className=S[n].turn?'turn':'';[...$('dots').children].forEach((e,i)=>e.firstChild.style.width=i<n?'100%':'0');demo.cur.init()}
+function endShow(){const d=demo;if(!d)return;demo=null;pd=pen=null;inp.drag=false;inp.tap=null;cine=null;finger();document.body.classList.remove('demo','cine');$('show').hidden=true;d.back();if(phase==='menu')menu();else if(phase==='huddle'&&!$('sheet').hidden)sizePad();d.done?.()}
+function demoTick(dt){const s=demo.cur;demo.u+=dt;if(phase==='dead')deadT=99;s.tick(demo.u,dt);if(!demo)return;$('dots').children[demo.n].firstChild.style.width=clamp((s.cine?(cine?.t||0):demo.u)/s.d,0,1)*100+'%';if(!s.cine&&demo.u>=s.d)slide(demo.n+1)}
+const tutorial=()=>show(BIGPLAYS),howTo=done=>show(HOWTO,done);
+$('show').addEventListener('click',e=>{if(!demo||e.target.closest('button'))return;if(!demo.cur.turn)slide(demo.n+(e.clientX<innerWidth*.3?-1:1))});
+$('dx').onclick=endShow;$('dn2').onclick=()=>demo&&slide(demo.n+1);
+function demoKey(e){if(e.key==='Escape')endShow();else if(e.key==='ArrowRight')slide(demo.n+1);else if(e.key==='ArrowLeft')slide(demo.n-1);else if(e.key===' '&&demo.cur.turn){e.preventDefault();cineTap()}}
 /* ---------- loop ---------- */
 let last=0,acc=0;const sideways=matchMedia('(max-height:430px) and (orientation:landscape)');
 function loop(ms){const dt=Math.min(.05,(ms-last)/1000||0);last=ms;if(!paused&&!sideways.matches){now+=dt;
     if(phase==='break'&&(scene.t+=dt)>=scene.T)openUp();
-    if(phase==='huddle'&&G.poss===0){left-=dt;tickClock();if(left<=0)ready()}
+    if(demo)demoTick(dt);if(!demo&&phase==='huddle'&&G.poss===0){left-=dt;tickClock();if(left<=0)ready()}
     if(auto0!=null&&(phase!=='set'||(auto0-=dt)<=0)){auto0=null;if(phase==='set'&&G.poss)snap()}
     slow=lerp(slow,pk||ctl?.leap>0?.55:1,1-Math.exp(-dt*14));drawAct();if(pk&&(save.hints.pick||0)<2){$('hint').hidden=false;$('hint').firstChild.textContent=HINTS.pick;$('foot').hidden=false}
     if(cine)rollCine(dt);acc+=dt*(phase==='live'?slow:1);while(acc>=1/60){acc-=1/60;if(!cine&&(phase==='live'||phase==='dead'))step(1/60)}if(inp.tap&&phase!=='live')inp.tap=null}
@@ -909,7 +951,7 @@ const resize=()=>{size();if(phase==='huddle'&&!$('sheet').hidden)sizePad()};addE
 const boot=d=>{size();if(d?.G){save.diff=d.G.diff;save.num=d.G.num;save.len=Math.max(0,LENS.findIndex(l=>l.d===(d.G.len||3)));begin(d.G)}else menu();requestAnimationFrame(loop)};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({G:phase==='menu'||phase==='over'?null:save.mid}));
 hot?.ready?hot.ready(boot):boot(hot?.data);
-window.BF={tutorial,action,doAct,smash,star:(k,a,d,cam)=>{star(k,a,d);if(cam)cine.cam=cam},cineTap,rollCine,get cine(){return cine},simDrive,toss,huddle:toHuddle,icon:i=>[pX(form[i][0]),pY(form[i][1])],leap,get pk(){return pk},room,get form(){return form},get s(){return{phase,G,P,ball,ctl,t,paused,R0,save,left}},inp,step,newGame,lineup,snap,theirDefense,theirRoutes,theirRead,preset,ROUTES,near,lead,px,player,get g(){return g},set test(v){test=v},go(p){phase=p},set save(o){Object.assign(save,o)}};
+window.BF={tutorial,howTo,slide,get demo(){return demo},action,doAct,smash,star:(k,a,d,cam)=>{star(k,a,d);if(cam)cine.cam=cam},cineTap,rollCine,get cine(){return cine},simDrive,toss,huddle:toHuddle,icon:i=>[pX(form[i][0]),pY(form[i][1])],leap,get pk(){return pk},room,get form(){return form},get s(){return{phase,G,P,ball,ctl,t,paused,R0,save,left}},inp,step,newGame,lineup,snap,theirDefense,theirRoutes,theirRead,preset,ROUTES,near,lead,px,player,get g(){return g},set test(v){test=v},go(p){phase=p},set save(o){Object.assign(save,o)}};
 }
 </script>
 </body>
